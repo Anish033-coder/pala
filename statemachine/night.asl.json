@@ -1,0 +1,141 @@
+{
+  "Comment": "Pala: one farmer, one night. Assess at 4 PM, alert or status at 5 PM, wait for the tap, ask at 8 AM, wait for the answer, grade.",
+  "StartAt": "Assess",
+  "States": {
+    "Assess": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${AssessFunctionArn}", "Payload.$": "$" },
+      "OutputPath": "$.Payload",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 4,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "Farmer still in?"
+    },
+    "Farmer still in?": {
+      "Type": "Choice",
+      "Choices": [{ "Variable": "$.skip", "IsPresent": true, "Next": "Farmer left" }],
+      "Default": "Wait until 5 PM"
+    },
+    "Farmer left": { "Type": "Succeed" },
+    "Wait until 5 PM": { "Type": "Wait", "TimestampPath": "$.notifyAt", "Next": "Frost risk?" },
+    "Frost risk?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Or": [
+            { "Variable": "$.level", "StringEquals": "HIGH" },
+            { "Variable": "$.level", "StringEquals": "MEDIUM" }
+          ],
+          "Next": "Send alert, wait for the tap"
+        }
+      ],
+      "Default": "Send status"
+    },
+    "Send status": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${StatusFunctionArn}", "Payload.$": "$" },
+      "OutputPath": "$.Payload",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 4,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.statusError", "Next": "Replay?" }],
+      "Next": "Replay?"
+    },
+    "Send alert, wait for the tap": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Parameters": {
+        "FunctionName": "${AlertFunctionArn}",
+        "Payload": { "state.$": "$", "taskToken.$": "$$.Task.Token" }
+      },
+      "ResultPath": "$.tap",
+      "TimeoutSeconds": 10800,
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 4,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        { "ErrorEquals": ["States.Timeout"], "ResultPath": "$.tapTimeout", "Next": "Replay?" },
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.alertError", "Next": "Replay?" }
+      ],
+      "Next": "Thanks and voice note"
+    },
+    "Thanks and voice note": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${AfterTapFunctionArn}", "Payload.$": "$" },
+      "OutputPath": "$.Payload",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 4,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.voiceError", "Next": "Replay?" }],
+      "Next": "Replay?"
+    },
+    "Replay?": {
+      "Type": "Choice",
+      "Choices": [{ "Variable": "$.mode", "StringEquals": "replay", "Next": "Replay done" }],
+      "Default": "Wait until 8 AM"
+    },
+    "Replay done": { "Type": "Succeed" },
+    "Wait until 8 AM": { "Type": "Wait", "TimestampPath": "$.morningAt", "Next": "Ask the morning question, wait for the answer" },
+    "Ask the morning question, wait for the answer": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Parameters": {
+        "FunctionName": "${MorningFunctionArn}",
+        "Payload": { "state.$": "$", "taskToken.$": "$$.Task.Token" }
+      },
+      "ResultPath": "$.morning",
+      "TimeoutSeconds": 14400,
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 4,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        { "ErrorEquals": ["States.Timeout"], "ResultPath": "$.morningTimeout", "Next": "Grade" },
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.morningError", "Next": "Grade" }
+      ],
+      "Next": "Grade"
+    },
+    "Grade": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${GradeFunctionArn}", "Payload.$": "$" },
+      "OutputPath": "$.Payload",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 4,
+          "BackoffRate": 2
+        }
+      ],
+      "End": true
+    }
+  }
+}

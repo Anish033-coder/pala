@@ -1,0 +1,441 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Pala - a WhatsApp frost alert for mustard farmers that grades itself every
+  morning. One Step Functions workflow per farmer-night.
+
+Parameters:
+  WhatsAppSecretName:
+    Type: String
+    Default: pala/whatsapp
+    Description: Secrets Manager secret (JSON) with accessToken, appSecret, verifyToken and phoneNumberId. Created by hand; never in the repo.
+  ApprovedTemplates:
+    Type: String
+    Default: ''
+    Description: Comma-separated WhatsApp templates approved by Meta (pala_alert, pala_status, pala_morning). Used only when the 24-hour window has closed.
+  GitSha:
+    Type: String
+    Default: local
+    Description: Commit deployed; shown on the scoreboard next to the rule version.
+  AlarmEmail:
+    Type: String
+    Default: ''
+    Description: Optional email for alarms (confirm the subscription email from AWS).
+  ScheduleState:
+    Type: String
+    Default: ENABLED
+    AllowedValues: [ENABLED, DISABLED]
+
+Conditions:
+  HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, '']]
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 30
+    CodeUri: .
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref PalaTable
+        BUCKET_NAME: !Ref DataBucket
+        WHATSAPP_SECRET_NAME: !Ref WhatsAppSecretName
+        TEMPLATES: !Ref ApprovedTemplates
+        GIT_SHA: !Ref GitSha
+        POWERTOOLS_SERVICE_NAME: pala
+        POWERTOOLS_LOG_LEVEL: INFO
+        NODE_OPTIONS: --enable-source-maps
+
+Resources:
+  # ---------- data ----------
+
+  PalaTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: PK, AttributeType: S }
+        - { AttributeName: SK, AttributeType: S }
+      KeySchema:
+        - { AttributeName: PK, KeyType: HASH }
+        - { AttributeName: SK, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: expiresAt, Enabled: true }
+      SSESpecification: { SSEEnabled: true }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+
+  DataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      # The 4 PM forecasts are evidence of what Pala knew; versioning keeps them from being overwritten.
+      VersioningConfiguration: { Status: Enabled }
+
+  # ---------- 4 PM: start one workflow per farmer ----------
+
+  StartNightFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Fetch tonight's forecast per grid cell, store it, start one workflow per farmer
+      Handler: startNight.handler
+      Timeout: 120
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref NightStateMachine
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref PalaTable }
+        - S3CrudPolicy: { BucketName: !Ref DataBucket }
+        - StepFunctionsExecutionPolicy: { StateMachineName: !GetAtt NightStateMachine.Name }
+      Events:
+        Prefetch:
+          Type: ScheduleV2
+          Properties:
+            Description: 15:00 IST, cache tonight's forecast in case the APIs fail at 16:00
+            ScheduleExpression: cron(0 15 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
+            State: !Ref ScheduleState
+            Input: '{"mode":"prefetch"}'
+        Daily:
+          Type: ScheduleV2
+          Properties:
+            Description: 16:00 IST, assess every field and start the night
+            ScheduleExpression: cron(0 16 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
+            State: !Ref ScheduleState
+            Input: '{"mode":"live"}'
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        Platform: node
+        Target: es2022
+        OutExtension: [.js=.mjs]
+        Sourcemap: true
+        EntryPoints: [src/handlers/startNight.mjs]
+        External: ['@aws-sdk/*']
+        Banner:
+          - js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);
+
+  # ---------- the night's steps ----------
+
+  AssessFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Apply frost rule v1 (and v0 for comparison) and record the night
+      Handler: night.assessHandler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref PalaTable }
+        - Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${WhatsAppSecretName}-*
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        Platform: node
+        Target: es2022
+        OutExtension: [.js=.mjs]
+        Sourcemap: true
+        EntryPoints: [src/handlers/night.mjs]
+        External: ['@aws-sdk/*']
+        Banner:
+          - js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);
+
+  StatusFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: 5 PM on a LOW night, the pilot status message
+      Handler: night.statusHandler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref PalaTable }
+        - Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${WhatsAppSecretName}-*
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        Platform: node
+        Target: es2022
+        OutExtension: [.js=.mjs]
+        Sourcemap: true
+        EntryPoints: [src/handlers/night.mjs]
+        External: ['@aws-sdk/*']
+        Banner:
+          - js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);
+
+  AlertFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: 5 PM on a MEDIUM/HIGH night, send the alert and park the task token
+      Handler: night.alertHandler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref PalaTable }
+        - Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${WhatsAppSecretName}-*
+            # Task tokens are unguessable; these actions take no narrower resource.
+            - Effect: Allow
+              Action: [states:SendTaskSuccess, states:SendTaskFailure]
+              Resource: '*'
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        Platform: node
+        Target: es2022
+        OutExtension: [.js=.mjs]
+        Sourcemap: true
+        EntryPoints: [src/handlers/night.mjs]
+        External: ['@aws-sdk/*']
+        Banner:
+          - js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);
+
+  AfterTapFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: After the tap, thanks and a Hindi voice note from Amazon Polly
+      Handler: night.afterTapHandler
+      MemorySize: 512
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref PalaTable }
+        - Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${WhatsAppSecretName}-*
+            - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: '*'
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        Platform: node
+        Target: es2022
+        OutExtension: [.js=.mjs]
+        Sourcemap: true
+        EntryPoints: [src/handlers/night.mjs]
+        External: ['@aws-sdk/*']
+        Banner:
+          - js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);
+
+  MorningFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: 8 AM, ask whether frost was seen and park the task token
+      Handler: night.morningHandler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref PalaTable }
+        - Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${WhatsAppSecretName}-*
+            - Effect: Allow
+              Action: [states:SendTaskSuccess, states:SendTaskFailure]
+              Resource: '*'
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        Platform: node
+        Target: es2022
+        OutExtension: [.js=.mjs]
+        Sourcemap: true
+        EntryPoints: [src/handlers/night.mjs]
+        External: ['@aws-sdk/*']
+        Banner:
+          - js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);
+
+  GradeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Grade the night as hit, miss, false alarm, correct all-clear or unknown
+      Handler: night.gradeHandler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref PalaTable }
+        - Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${WhatsAppSecretName}-*
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        Platform: node
+        Target: es2022
+        OutExtension: [.js=.mjs]
+        Sourcemap: true
+        EntryPoints: [src/handlers/night.mjs]
+        External: ['@aws-sdk/*']
+        Banner:
+          - js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);
+
+  NightStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      DefinitionUri: statemachine/night.asl.json
+      DefinitionSubstitutions:
+        AssessFunctionArn: !GetAtt AssessFunction.Arn
+        StatusFunctionArn: !GetAtt StatusFunction.Arn
+        AlertFunctionArn: !GetAtt AlertFunction.Arn
+        AfterTapFunctionArn: !GetAtt AfterTapFunction.Arn
+        MorningFunctionArn: !GetAtt MorningFunction.Arn
+        GradeFunctionArn: !GetAtt GradeFunction.Arn
+      Policies:
+        - LambdaInvokePolicy: { FunctionName: !Ref AssessFunction }
+        - LambdaInvokePolicy: { FunctionName: !Ref StatusFunction }
+        - LambdaInvokePolicy: { FunctionName: !Ref AlertFunction }
+        - LambdaInvokePolicy: { FunctionName: !Ref AfterTapFunction }
+        - LambdaInvokePolicy: { FunctionName: !Ref MorningFunction }
+        - LambdaInvokePolicy: { FunctionName: !Ref GradeFunction }
+
+  # ---------- WhatsApp webhook and the public scoreboard ----------
+
+  InboundFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: WhatsApp webhook - signature check, de-duplication, answers to waiting workflows
+      Handler: inbound.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref PalaTable }
+        - Statement:
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${WhatsAppSecretName}-*
+            - Effect: Allow
+              Action: [states:SendTaskSuccess, states:SendTaskFailure]
+              Resource: '*'
+      Events:
+        Verify:
+          Type: HttpApi
+          Properties: { Method: GET, Path: /webhook }
+        Receive:
+          Type: HttpApi
+          Properties: { Method: POST, Path: /webhook }
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        Platform: node
+        Target: es2022
+        OutExtension: [.js=.mjs]
+        Sourcemap: true
+        EntryPoints: [src/handlers/inbound.mjs]
+        External: ['@aws-sdk/*']
+        Banner:
+          - js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);
+
+  ScoreboardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Public scoreboard (HTML and JSON), no sign-in, no phone numbers
+      Handler: scoreboard.handler
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref PalaTable }
+        - S3ReadPolicy: { BucketName: !Ref DataBucket }
+      Events:
+        Page:
+          Type: HttpApi
+          Properties: { Method: GET, Path: / }
+        Api:
+          Type: HttpApi
+          Properties: { Method: GET, Path: /api/scoreboard }
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        Platform: node
+        Target: es2022
+        OutExtension: [.js=.mjs]
+        Sourcemap: true
+        EntryPoints: [src/handlers/scoreboard.mjs]
+        External: ['@aws-sdk/*']
+        Banner:
+          - js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);
+
+  # ---------- alarms: find out before the judges do ----------
+
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+
+  AlarmEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlarmEmail
+    Properties:
+      TopicArn: !Ref AlarmTopic
+      Protocol: email
+      Endpoint: !Ref AlarmEmail
+
+  NightsFailedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: A farmer-night workflow failed
+      Namespace: AWS/States
+      MetricName: ExecutionsFailed
+      Dimensions: [{ Name: StateMachineArn, Value: !Ref NightStateMachine }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+  StartNightErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: The 4 PM start failed
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref StartNightFunction }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+  InboundErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: The WhatsApp webhook is failing
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref InboundFunction }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+Outputs:
+  ScoreboardUrl:
+    Description: Public scoreboard
+    Value: !Sub https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/
+  WebhookUrl:
+    Description: Paste into Meta's WhatsApp > Configuration > Callback URL
+    Value: !Sub https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/webhook
+  StateMachineArn:
+    Value: !Ref NightStateMachine
+  StartNightFunctionName:
+    Description: Invoke with {"mode":"test"} to run a compressed night
+    Value: !Ref StartNightFunction
+  TableName:
+    Value: !Ref PalaTable
+  BucketName:
+    Value: !Ref DataBucket

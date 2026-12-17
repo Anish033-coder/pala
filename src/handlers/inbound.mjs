@@ -1,0 +1,170 @@
+// The WhatsApp webhook: API Gateway (HTTP API) -> this Lambda.
+// GET answers Meta's verification challenge. POST checks the signature,
+// drops redeliveries, works out what each message means and, when it answers
+// a waiting question, hands the answer to Step Functions with SendTaskSuccess.
+
+import { makeDeps, logger } from '../lib/deps.mjs';
+import { parseWebhook, verifySignature } from '../lib/whatsapp.mjs';
+import { intentOf } from '../lib/intent.mjs';
+import { joinMessage, morningMessage, alertMessage, TEXTS } from '../lib/messages.mjs';
+import { gradeFields } from './night.mjs';
+
+export const handler = async (event, context) => {
+  logger.addContext(context);
+  return inbound(event, await makeDeps());
+};
+
+export async function inbound(event, deps) {
+  const method = event.requestContext?.http?.method ?? event.httpMethod;
+  if (method === 'GET') return verifyChallenge(event.queryStringParameters ?? {}, deps.secret.verifyToken);
+
+  const raw = Buffer.from(event.body ?? '', event.isBase64Encoded ? 'base64' : 'utf8');
+  const signature = header(event.headers, 'x-hub-signature-256');
+  if (!verifySignature(raw, signature, deps.secret.appSecret)) {
+    deps.logger.warn('rejected webhook: bad signature');
+    return { statusCode: 401, body: 'bad signature' };
+  }
+  let payload;
+  try {
+    payload = JSON.parse(raw.toString('utf8'));
+  } catch {
+    return { statusCode: 400, body: 'bad json' };
+  }
+
+  const { messages, statuses } = parseWebhook(payload, { phoneNumberId: deps.secret.phoneNumberId });
+  let failed = 0;
+  for (const msg of messages) {
+    if (!(await deps.store.claimMessage(msg.id, deps.now()))) {
+      deps.logger.info('duplicate delivery dropped', { messageId: msg.id });
+      continue;
+    }
+    try {
+      await handleMessage(msg, deps);
+    } catch (err) {
+      failed += 1;
+      deps.logger.error('message failed', { messageId: msg.id, type: msg.type, error: err.message });
+      // Let Meta redeliver this one later.
+      await deps.store.releaseMessage(msg.id);
+    }
+  }
+  if (statuses) deps.logger.debug('delivery statuses', { count: statuses });
+  return failed ? { statusCode: 500, body: 'retry' } : { statusCode: 200, body: 'ok' };
+}
+
+function verifyChallenge(q, verifyToken) {
+  if (q['hub.mode'] === 'subscribe' && q['hub.verify_token'] && q['hub.verify_token'] === verifyToken) {
+    return { statusCode: 200, headers: { 'Content-Type': 'text/plain' }, body: q['hub.challenge'] ?? '' };
+  }
+  return { statusCode: 403, body: 'forbidden' };
+}
+
+function header(headers, name) {
+  if (!headers) return undefined;
+  const key = Object.keys(headers).find((k) => k.toLowerCase() === name);
+  return key ? headers[key] : undefined;
+}
+
+export async function handleMessage(msg, deps) {
+  const now = deps.now();
+  const nowIso = new Date(now).toISOString();
+  const farmer = await deps.store.getFarmerByPhone(msg.from);
+
+  if (!farmer) {
+    // A new number: create a pending farmer and explain Pala before anything else.
+    const f = await deps.store.createFarmer({ phone: msg.from, nowIso, profileName: msg.profileName });
+    deps.logger.info('new farmer', { farmerId: f.id, label: f.label });
+    await deps.messenger.sendButtons(msg.from, joinMessage());
+    return;
+  }
+
+  await deps.store.updateFarmer(farmer.id, { lastInboundAt: nowIso });
+  const waiting = await deps.store.openQuestions(farmer.id, now);
+  let intent = intentOf(msg, waiting);
+
+  if (intent.kind === 'unclear' && deps.readReply && (waiting.morningDate || waiting.tapDate)) {
+    // Optional: Amazon Nova reads a typed reply that isn't a button tap.
+    intent = (await deps.readReply(msg.text, waiting)) ?? intent;
+  }
+
+  deps.logger.info('inbound', { farmerId: farmer.id, intent: intent.kind });
+  switch (intent.kind) {
+    case 'stop': {
+      const n = await deps.store.deleteFarmer(farmer);
+      deps.logger.info('farmer deleted on request', { farmerId: farmer.id, items: n });
+      await deps.messenger.sendText(msg.from, TEXTS.stopped.hi);
+      return;
+    }
+    case 'join': {
+      const hasField = Number.isFinite(farmer.lat) && Number.isFinite(farmer.lon);
+      await deps.store.updateFarmer(farmer.id, { consentMessagesAt: farmer.consentMessagesAt ?? nowIso, status: hasField ? 'active' : 'pending' });
+      await deps.messenger.sendText(msg.from, hasField ? TEXTS.joined.hi : TEXTS.askLocation.hi);
+      return;
+    }
+    case 'location': {
+      if (!farmer.consentMessagesAt) {
+        await deps.messenger.sendButtons(msg.from, joinMessage());
+        return;
+      }
+      await deps.store.updateFarmer(farmer.id, { lat: intent.lat, lon: intent.lon, status: 'active', locationAt: nowIso });
+      await deps.messenger.sendText(msg.from, TEXTS.joined.hi);
+      return;
+    }
+    case 'tap':
+      return recordTap(farmer, intent, msg, deps);
+    case 'morning':
+      return recordMorning(farmer, intent, msg, deps);
+    case 'status_ok':
+      return;
+    default: {
+      // Voice notes, stickers, unclear text: ask again with the buttons for whatever is open.
+      if (!farmer.consentMessagesAt) return deps.messenger.sendButtons(msg.from, joinMessage());
+      if (farmer.status !== 'active') return deps.messenger.sendText(msg.from, TEXTS.needLocation.hi);
+      if (waiting.morning) {
+        return deps.messenger.sendButtons(msg.from, { ...morningMessage({ date: waiting.morning.date }), body: `${TEXTS.unclear.hi}\n\n${morningMessage({ date: waiting.morning.date }).body}` });
+      }
+      if (waiting.tap) {
+        const night = await deps.store.getNight(farmer.id, waiting.tap.nightKey);
+        if (night?.v1) {
+          const m = alertMessage({ village: farmer.village, level: night.v1.level, leaf: night.v1.leaf, date: waiting.tap.date, mode: night.mode });
+          return deps.messenger.sendButtons(msg.from, { ...m, body: `${TEXTS.unclear.hi}\n\n${m.body}` });
+        }
+      }
+      return deps.messenger.sendText(msg.from, TEXTS.hello.hi);
+    }
+  }
+}
+
+async function completeTask(deps, token, output) {
+  try {
+    await deps.sfn.sendTaskSuccess(token.taskToken, output);
+    return true;
+  } catch (err) {
+    // TaskTimedOut / TaskDoesNotExist: the workflow has moved on; the answer is still stored.
+    deps.logger.warn('task already closed', { error: err.name });
+    return false;
+  }
+}
+
+async function recordTap(farmer, intent, msg, deps) {
+  const at = new Date(msg.at || deps.now()).toISOString();
+  const token = await deps.store.takeToken(farmer.id, 'TAP');
+  const nightKey = token?.nightKey ?? `NIGHT#${intent.date}`;
+  await deps.store.updateNight(farmer.id, nightKey, { tap: { choice: intent.choice, at, typed: Boolean(intent.typed) } });
+  const continued = token ? await completeTask(deps, token, { choice: intent.choice, at }) : false;
+  // When the workflow continues, it sends the thanks and the voice note itself.
+  if (!continued) await deps.messenger.sendText(msg.from, TEXTS.morningThanks.hi);
+}
+
+async function recordMorning(farmer, intent, msg, deps) {
+  const at = new Date(msg.at || deps.now()).toISOString();
+  const token = await deps.store.takeToken(farmer.id, 'MORNING');
+  const nightKey = token?.nightKey ?? `NIGHT#${intent.date}`;
+  await deps.store.updateNight(farmer.id, nightKey, { morning: { answer: intent.answer, at, typed: Boolean(intent.typed) } });
+  const continued = token ? await completeTask(deps, token, { answer: intent.answer, at }) : false;
+  if (!continued) {
+    // A late answer: grade the night here, since the workflow has already finished.
+    const night = await deps.store.getNight(farmer.id, nightKey);
+    if (night?.v1) await deps.store.updateNight(farmer.id, nightKey, gradeFields(night, intent.answer, new Date(deps.now()).toISOString()));
+  }
+  await deps.messenger.sendText(msg.from, TEXTS.morningThanks.hi);
+}
