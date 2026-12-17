@@ -1,0 +1,14 @@
+{
+  "name": "pala",
+  "version": "1.0.0",
+  "description": "A WhatsApp frost alert for mustard farmers that grades itself every morning. Built on AWS for Winter Hacks 2026.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\""
+  }
+}
