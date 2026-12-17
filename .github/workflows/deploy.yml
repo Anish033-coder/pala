@@ -1,0 +1,49 @@
+name: Deploy
+
+# Every push to main deploys the stack. GitHub gets short-lived AWS credentials
+# through OIDC from the role in infra/github-deploy-role.yaml, so no AWS keys
+# are stored anywhere. Set the repository variable AWS_DEPLOY_ROLE_ARN to turn it on.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Install the AWS SAM CLI
+        run: pipx install aws-sam-cli
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - run: sam build
+      - name: Deploy
+        env:
+          ALARM_EMAIL: ${{ vars.ALARM_EMAIL }}
+          APPROVED_TEMPLATES: ${{ vars.APPROVED_TEMPLATES }}
+        run: |
+          params="GitSha=${GITHUB_SHA}"
+          if [ -n "$ALARM_EMAIL" ]; then params="$params AlarmEmail=$ALARM_EMAIL"; fi
+          if [ -n "$APPROVED_TEMPLATES" ]; then params="$params ApprovedTemplates=$APPROVED_TEMPLATES"; fi
+          sam deploy --no-confirm-changeset --no-fail-on-empty-changeset --parameter-overrides $params
+      - name: Show the URLs
+        run: aws cloudformation describe-stacks --stack-name pala --query "Stacks[0].Outputs" --output table
