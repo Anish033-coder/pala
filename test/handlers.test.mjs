@@ -228,6 +228,21 @@ test('4 PM: one fetch per grid cell, raw forecast stored before any workflow sta
   assert.equal(again.skipped.length, 2);
 });
 
+test('4 PM: the weather services get the rounded cell point, never the exact field pin', async () => {
+  const deps = fakeDeps({ now: () => Date.UTC(2026, 11, 17, 10, 30) });
+  deps.store.addFarmer({ ...FIELD, lat: 28.012345, lon: 74.967891 });
+  const urls = [];
+  const fetchImpl = async (url) => {
+    urls.push(String(url));
+    return { ok: true, status: 200, text: async () => JSON.stringify(openMeteoFor('2026-12-17')) };
+  };
+  await startNight({ mode: 'live' }, deps, { fetchImpl });
+  assert.equal(urls.length, 1);
+  assert.match(urls[0], /latitude=28\.01&/);
+  assert.match(urls[0], /longitude=74\.97&/);
+  assert.ok(!urls[0].includes('28.0123'));
+});
+
 test('4 PM: when both forecast APIs fail, the 3 PM cached forecast is used and marked stale', async () => {
   const deps = fakeDeps({ now: () => Date.UTC(2026, 11, 17, 10, 30) });
   deps.store.addFarmer(FIELD);

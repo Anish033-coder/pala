@@ -29,11 +29,13 @@ export async function startNight(event, deps, { fetchImpl = fetch } = {}) {
   let farmers = await deps.store.listActiveFarmers();
   if (Array.isArray(event.farmerIds)) farmers = farmers.filter((f) => event.farmerIds.includes(f.id));
 
-  // One forecast per grid cell.
+  // One forecast per grid cell, fetched at the cell's rounded point (about 1 km), so every
+  // farmer in a cell gets the same forecast and no exact field location leaves AWS.
   const cells = new Map();
   for (const f of farmers) {
     const key = cellKey(f.lat, f.lon);
-    if (!cells.has(key)) cells.set(key, { lat: f.lat, lon: f.lon, farmers: [] });
+    const [lat, lon] = key.split(',').map(Number);
+    if (!cells.has(key)) cells.set(key, { lat, lon, farmers: [] });
     cells.get(key).farmers.push(f);
   }
 
