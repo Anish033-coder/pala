@@ -44,6 +44,7 @@ Rule v0 used gaps of 5 / 3 / 3 / 1 °C. On 15 Dec 2026 the forecast said 7.7 °C
 v1 was fitted on these nine mornings, so this table proves nothing about v1. The tests in `test/rule.test.mjs` reproduce it. The honest tests are:
 
 1. **Pre-registered predictions.** Written down on 16 Dec from MET Norway's forecast issued at 16:50 IST, before the readings existed: 17 Dec morning, 2 m low 8.5 °C, clear and calm → v1 MEDIUM, v0 LOW; 18 Dec morning, 8.3 °C, clear and calm → v1 MEDIUM, v0 LOW. IMD expected minimums to rise 2–4 °C from 18 Dec, so 18 Dec may be v1's first false alarm.
+   - **17 Dec, result:** Fatehpur recorded 3.3 °C, with fog across much of Rajasthan that morning ([ThePrint Hindi/PTI](https://hindi.theprint.in/india/fog-prevailed-at-many-places-in-rajasthan/1090292/)). Fog stops the ground radiating heat away, so frost was unlikely: v1's MEDIUM was probably a false alarm and v0's LOW probably right. The farmers' answers decide; the forecast was 5.2 °C too warm, less than on the frost mornings.
 2. **Replay B.** Every night of Dec 2025–Feb 2026 with day-ahead forecasts against reported lows; only 3 of about 90 nights helped set v1. v0 and the 2 m reading are shown beside it.
 3. **The live pilot.** Four farmers answer the morning question every day.
 
