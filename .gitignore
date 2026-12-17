@@ -1,0 +1,11 @@
+node_modules/
+.aws-sam/
+coverage/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+# Farmer details never go into the repo
+farmers.local.json
+*.bundle
