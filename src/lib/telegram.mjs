@@ -170,6 +170,8 @@ export function parseTelegramUpdate(update) {
       buttonId: q.data,
       buttonTitle: title,
       callbackQueryId: q.id,
+      // When the message whose button was pressed was sent: lets Pala tell an old button from the newest one.
+      replyToAt: q.message?.date ? q.message.date * 1000 : null,
       profileName: q.from?.first_name ?? null,
     };
   }

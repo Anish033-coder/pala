@@ -199,6 +199,43 @@ export class Store {
   }
 
   /** Read and delete a waiting token in one step, so a reply completes a task at most once. */
+  /**
+   * Take the waiting token only if it belongs to the message the farmer answered: the same
+   * night date and, for a pressed Telegram button, created no later than that message was
+   * sent (plus a minute for clock differences). Returns { token } when taken, { stale: true }
+   * when a newer question is waiting (an old button was pressed), and {} when nothing waits.
+   */
+  async takeTokenFor(farmerId, kind, { date, sentBy } = {}) {
+    const Key = { PK: `FARMER#${farmerId}`, SK: `TOKEN#${kind}` };
+    const cond = ['attribute_exists(taskToken)'];
+    const values = {};
+    if (date) {
+      cond.push('#d = :d');
+      values[':d'] = date;
+    }
+    if (sentBy) {
+      cond.push('createdAt <= :s');
+      values[':s'] = sentBy;
+    }
+    try {
+      const r = await this.ddb.send(
+        new DeleteCommand({
+          TableName: this.table,
+          Key,
+          ConditionExpression: cond.join(' AND '),
+          ...(date ? { ExpressionAttributeNames: { '#d': 'date' } } : {}),
+          ...(Object.keys(values).length ? { ExpressionAttributeValues: values } : {}),
+          ReturnValues: 'ALL_OLD',
+        }),
+      );
+      return { token: r.Attributes ?? null };
+    } catch (err) {
+      if (err.name !== 'ConditionalCheckFailedException') throw err;
+      const existing = await this.ddb.send(new GetCommand({ TableName: this.table, Key }));
+      return existing.Item ? { stale: true } : {};
+    }
+  }
+
   async takeToken(farmerId, kind) {
     const r = await this.ddb.send(
       new DeleteCommand({

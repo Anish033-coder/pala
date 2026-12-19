@@ -187,10 +187,48 @@ async function completeTask(deps, token, output) {
   }
 }
 
+/**
+ * Which waiting question this answer may close. An answer only closes a question of its own
+ * night (same date) and, for a pressed Telegram button, only one asked no later than that
+ * message was sent: an old TEST or REPLAY button can never close tonight's live workflow.
+ */
+function answerGuard(intent, msg) {
+  const sentBy = msg.replyToAt ? new Date(msg.replyToAt + 60_000).toISOString() : undefined;
+  return { date: intent.date, sentBy };
+}
+
+/**
+ * With no question waiting, an answer is late: record it only on a live night Pala really ran,
+ * keep the first answer, and, for a pressed Telegram button, only if that night sent the
+ * message whose button was pressed (an old TEST or REPLAY button belongs to no live night).
+ */
+async function lateNight(deps, farmer, intent, msg, field) {
+  const nightKey = `NIGHT#${intent.date}`;
+  const night = await deps.store.getNight(farmer.id, nightKey);
+  if (!night || night[field]) return null;
+  if (msg.replyToAt) {
+    const asked = field === 'tap' ? 'alert' : 'morning';
+    const sentHere = (night.messages ?? []).some(
+      (m) => m.kind === asked && Math.abs(Date.parse(m.at) - msg.replyToAt) <= 60_000,
+    );
+    if (!sentHere) return null;
+  }
+  return { nightKey, night };
+}
+
+async function ignoreOld(deps, farmer, msg, kind) {
+  deps.logger.info('old or repeated answer ignored', { farmerId: farmer.id, kind });
+  await deps.messenger.sendText(msg.from, TEXTS.oldMessage.hi);
+}
+
 async function recordTap(farmer, intent, msg, deps) {
   const at = new Date(msg.at || deps.now()).toISOString();
-  const token = await deps.store.takeToken(farmer.id, 'TAP');
-  const nightKey = token?.nightKey ?? `NIGHT#${intent.date}`;
+  const taken = await deps.store.takeTokenFor(farmer.id, 'TAP', answerGuard(intent, msg));
+  if (taken.stale) return ignoreOld(deps, farmer, msg, 'tap');
+  const token = taken.token ?? null;
+  const late = token ? null : await lateNight(deps, farmer, intent, msg, 'tap');
+  if (!token && !late) return ignoreOld(deps, farmer, msg, 'tap');
+  const nightKey = token?.nightKey ?? late.nightKey;
   await deps.store.updateNight(farmer.id, nightKey, { tap: { choice: intent.choice, at, typed: Boolean(intent.typed) } });
   const continued = token ? await completeTask(deps, token, { choice: intent.choice, at }) : false;
   // When the workflow continues, it sends the thanks and the voice note itself.
@@ -199,13 +237,17 @@ async function recordTap(farmer, intent, msg, deps) {
 
 async function recordMorning(farmer, intent, msg, deps) {
   const at = new Date(msg.at || deps.now()).toISOString();
-  const token = await deps.store.takeToken(farmer.id, 'MORNING');
-  const nightKey = token?.nightKey ?? `NIGHT#${intent.date}`;
+  const taken = await deps.store.takeTokenFor(farmer.id, 'MORNING', answerGuard(intent, msg));
+  if (taken.stale) return ignoreOld(deps, farmer, msg, 'morning');
+  const token = taken.token ?? null;
+  const late = token ? null : await lateNight(deps, farmer, intent, msg, 'morning');
+  if (!token && !late) return ignoreOld(deps, farmer, msg, 'morning');
+  const nightKey = token?.nightKey ?? late.nightKey;
   await deps.store.updateNight(farmer.id, nightKey, { morning: { answer: intent.answer, at, typed: Boolean(intent.typed) } });
   const continued = token ? await completeTask(deps, token, { answer: intent.answer, at }) : false;
   if (!continued) {
     // A late answer: grade the night here, since the workflow has already finished.
-    const night = await deps.store.getNight(farmer.id, nightKey);
+    const night = late?.night ?? (await deps.store.getNight(farmer.id, nightKey));
     if (night?.v1) await deps.store.updateNight(farmer.id, nightKey, gradeFields(night, intent.answer, new Date(deps.now()).toISOString()));
   }
   await deps.messenger.sendText(msg.from, TEXTS.morningThanks.hi);

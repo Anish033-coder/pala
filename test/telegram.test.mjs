@@ -35,7 +35,7 @@ test('parseTelegramUpdate gives the same message shape as WhatsApp, with a tg: a
     },
   });
   assert.deepEqual(press, {
-    id: 'tg:3', from: 'tg:555', at: null, type: 'button', buttonId: 'join:yes', buttonTitle: 'हाँ, जुड़ना है', callbackQueryId: 'cbq1', profileName: 'Anish',
+    id: 'tg:3', from: 'tg:555', at: null, type: 'button', buttonId: 'join:yes', buttonTitle: 'हाँ, जुड़ना है', callbackQueryId: 'cbq1', replyToAt: null, profileName: 'Anish',
   });
 
   const voice = parseTelegramUpdate({ update_id: 4, message: { date: 1, chat, from, voice: { file_id: 'F1', mime_type: 'audio/ogg' } } });
@@ -187,4 +187,82 @@ test('a blocked Telegram bot is recorded as undelivered, not retried for ever', 
   const sent = await sendWithFallback(deps, { id: 'f1', phone: 'tg:555' }, joinMessage(), null);
   assert.equal(sent.via, 'undelivered');
   assert.equal(sent.code, 'telegram 403');
+});
+
+// ---------- Old buttons must never close a newer question ----------
+
+const LIVE_TOKEN_AT = Date.UTC(2026, 11, 19, 18, 25); // 23:55 IST
+const sec = (ms) => Math.floor(ms / 1000);
+
+function activeTelegramFarmer(deps) {
+  return deps.store.addFarmer({
+    id: 'f9', label: 'B', phone: 'tg:555', status: 'active', lat: 28.01, lon: 74.97, consentMessagesAt: '2026-12-19T16:41:00Z',
+  });
+}
+
+function press(deps, updateId, data, sentAtMs) {
+  return tg(deps, { update_id: updateId, callback_query: { id: `cb${updateId}`, from, data, message: { chat, date: sec(sentAtMs) } } });
+}
+
+test('an old TEST button cannot close tonight’s live question; the newest button can', async () => {
+  const deps = telegramDeps();
+  deps.now = () => LIVE_TOKEN_AT + 60_000;
+  activeTelegramFarmer(deps);
+  await deps.store.putToken('f9', 'TAP', { taskToken: 'LIVE', nightKey: 'NIGHT#2026-12-19', date: '2026-12-19', ttlSeconds: 10800, nowMs: LIVE_TOKEN_AT });
+
+  // A button on a TEST message sent at 22:15, same date as tonight.
+  await press(deps, 30, 'tap:irrigate:2026-12-19', Date.UTC(2026, 11, 19, 16, 45));
+  assert.deepEqual(deps.sfn.successes, []);
+  assert.match(deps.messenger.sent.at(-1).text, /पुराने संदेश/);
+  assert.equal(await deps.store.getNight('f9', 'NIGHT#2026-12-19'), null);
+
+  // A REPLAY button for 14 Dec.
+  await press(deps, 31, 'tap:cannot:2026-12-14', LIVE_TOKEN_AT + 5_000);
+  assert.deepEqual(deps.sfn.successes, []);
+
+  // The button on tonight's alert, sent a second after the token was stored.
+  await press(deps, 32, 'tap:irrigate:2026-12-19', LIVE_TOKEN_AT + 1_000);
+  assert.equal(deps.sfn.successes.length, 1);
+  assert.equal(deps.sfn.successes[0].taskToken, 'LIVE');
+  assert.equal((await deps.store.getNight('f9', 'NIGHT#2026-12-19')).tap.choice, 'irrigate');
+});
+
+test('a late answer is recorded once, only on a live night that sent that message', async () => {
+  const deps = telegramDeps();
+  const morningSent = Date.UTC(2026, 11, 20, 2, 30); // 08:00 IST
+  deps.now = () => morningSent + 6 * 3600_000; // after the 4-hour wait has closed
+  activeTelegramFarmer(deps);
+  await deps.store.putNight('f9', 'NIGHT#2026-12-19', {
+    date: '2026-12-19', v1: { level: 'MEDIUM' }, v0: { level: 'LOW' }, baseline: { flagged: false },
+    createdAt: new Date(LIVE_TOKEN_AT).toISOString(),
+    messages: [{ kind: 'morning', at: new Date(morningSent + 800).toISOString() }],
+  });
+
+  // An old TEST morning button from last night: not sent by this night, so ignored.
+  await press(deps, 40, 'morning:yes:2026-12-19', Date.UTC(2026, 11, 19, 16, 48));
+  assert.equal((await deps.store.getNight('f9', 'NIGHT#2026-12-19')).morning, undefined);
+
+  // The real 8 AM message, answered late: recorded and graded.
+  await press(deps, 41, 'morning:no:2026-12-19', morningSent);
+  const night = await deps.store.getNight('f9', 'NIGHT#2026-12-19');
+  assert.equal(night.morning.answer, 'no');
+  assert.equal(night.outcomes.v1, 'false_alarm');
+  assert.equal(night.outcomes.v0, 'correct_all_clear');
+
+  // A second press does not overwrite the first answer.
+  await press(deps, 42, 'morning:yes:2026-12-19', morningSent);
+  assert.equal((await deps.store.getNight('f9', 'NIGHT#2026-12-19')).morning.answer, 'no');
+
+  // A night Pala never ran is never created.
+  await press(deps, 43, 'morning:yes:2026-12-15', morningSent);
+  assert.equal(await deps.store.getNight('f9', 'NIGHT#2026-12-15'), null);
+});
+
+test('a typed answer still closes the open question', async () => {
+  const deps = telegramDeps();
+  deps.now = () => LIVE_TOKEN_AT + 60_000;
+  activeTelegramFarmer(deps);
+  await deps.store.putToken('f9', 'MORNING', { taskToken: 'M1', nightKey: 'NIGHT#2026-12-19', date: '2026-12-19', ttlSeconds: 14400, nowMs: LIVE_TOKEN_AT });
+  await tg(deps, { update_id: 50, message: { message_id: 3, date: sec(LIVE_TOKEN_AT + 30_000), chat, from, text: 'नहीं' } });
+  assert.equal(deps.sfn.successes[0].taskToken, 'M1');
 });

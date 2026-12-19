@@ -132,6 +132,10 @@ export const TEXTS = Object.freeze({
     hi: 'धन्यवाद! आपका जवाब दर्ज हो गया।',
     en: 'Thank you! Your answer is recorded.',
   },
+  oldMessage: {
+    hi: 'यह पुराने संदेश का बटन है। कृपया पाला के सबसे नए संदेश का जवाब दें।',
+    en: "That button is on an older message. Please answer Pala's newest message.",
+  },
   unclear: {
     hi: 'माफ़ कीजिए, समझ नहीं पाए। कृपया नीचे दिया बटन दबाएँ।',
     en: "Sorry, we didn't understand. Please tap a button below.",

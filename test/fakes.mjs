@@ -76,6 +76,15 @@ export class FakeStore {
     const morning = live('MORNING');
     return { tapDate: tap?.date ?? null, morningDate: morning?.date ?? null, tap, morning };
   }
+  async takeTokenFor(farmerId, kind, { date, sentBy } = {}) {
+    const k = `${farmerId}|${kind}`;
+    const t = this.tokens.get(k);
+    if (!t) return {};
+    const createdAt = t.createdAt ?? new Date(t.nowMs).toISOString();
+    if ((date && t.date !== date) || (sentBy && createdAt > sentBy)) return { stale: true };
+    this.tokens.delete(k);
+    return { token: t };
+  }
   async takeToken(farmerId, kind) {
     const k = `${farmerId}|${kind}`;
     const t = this.tokens.get(k) ?? null;
