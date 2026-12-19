@@ -51,6 +51,26 @@ test('parseWebhook ignores messages for another phone number', () => {
   assert.equal(other.messages.length, 0);
 });
 
+test('parseWebhook keeps Meta’s reason for an undelivered message, never the phone number', () => {
+  const payload = {
+    object: 'whatsapp_business_account',
+    entry: [{ changes: [{ field: 'messages', value: {
+      metadata: { phone_number_id: 'PN1' },
+      statuses: [
+        { id: 'wamid.OK', status: 'delivered', recipient_id: '919800000001' },
+        { id: 'wamid.BAD', status: 'failed', recipient_id: '919800000001',
+          errors: [{ code: 131042, title: 'Business eligibility payment issue', error_data: { details: 'payment method' } }] },
+      ],
+    } }] }],
+  };
+  const r = parseWebhook(payload, { phoneNumberId: 'PN1' });
+  assert.equal(r.statuses, 2);
+  assert.deepEqual(r.failures, [
+    { messageId: 'wamid.BAD', errors: [{ code: 131042, title: 'Business eligibility payment issue', details: 'payment method' }] },
+  ]);
+  assert.ok(!JSON.stringify(r.failures).includes('919800000001'));
+});
+
 test('intentOf reads buttons by id', () => {
   assert.deepEqual(intentOf({ type: 'button', buttonId: 'join:yes' }), { kind: 'join' });
   assert.deepEqual(intentOf({ type: 'button', buttonId: 'tap:cannot:2026-12-17' }), { kind: 'tap', choice: 'cannot', date: '2026-12-17' });

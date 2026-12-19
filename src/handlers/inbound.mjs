@@ -31,7 +31,9 @@ export async function inbound(event, deps) {
     return { statusCode: 400, body: 'bad json' };
   }
 
-  const { messages, statuses } = parseWebhook(payload, { phoneNumberId: deps.secret.phoneNumberId });
+  const { messages, statuses, failures } = parseWebhook(payload, { phoneNumberId: deps.secret.phoneNumberId });
+  // A message Meta accepted but could not deliver: log Meta's reason (never the phone number).
+  for (const f of failures) deps.logger.warn('message not delivered', f);
   let failed = 0;
   for (const msg of messages) {
     if (!(await deps.store.claimMessage(msg.id, deps.now()))) {
@@ -47,7 +49,7 @@ export async function inbound(event, deps) {
       await deps.store.releaseMessage(msg.id);
     }
   }
-  if (statuses) deps.logger.debug('delivery statuses', { count: statuses });
+  if (statuses) deps.logger.info('delivery statuses', { count: statuses, failed: failures.length });
   return failed ? { statusCode: 500, body: 'retry' } : { statusCode: 200, body: 'ok' };
 }
 

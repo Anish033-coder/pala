@@ -117,9 +117,14 @@ export function verifySignature(rawBody, header, appSecret) {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-/** Normalise a webhook payload into the messages Pala cares about. Statuses (delivered, read) are counted, not stored. */
+/**
+ * Normalise a webhook payload into the messages Pala cares about. Delivery statuses (sent, delivered,
+ * read, failed) are counted, and failures keep Meta's error codes so they can be logged. The
+ * recipient's phone number is never kept.
+ */
 export function parseWebhook(payload, { phoneNumberId } = {}) {
   const messages = [];
+  const failures = [];
   let statuses = 0;
   for (const entry of payload?.entry ?? []) {
     for (const change of entry?.changes ?? []) {
@@ -127,6 +132,13 @@ export function parseWebhook(payload, { phoneNumberId } = {}) {
       if (change?.field !== 'messages' || !v) continue;
       if (phoneNumberId && v.metadata?.phone_number_id && v.metadata.phone_number_id !== phoneNumberId) continue;
       statuses += v.statuses?.length ?? 0;
+      for (const s of v.statuses ?? []) {
+        if (s.status !== 'failed') continue;
+        failures.push({
+          messageId: s.id,
+          errors: (s.errors ?? []).map((e) => ({ code: e.code, title: e.title, details: e.error_data?.details ?? e.message ?? null })),
+        });
+      }
       const names = Object.fromEntries((v.contacts ?? []).map((c) => [c.wa_id, c.profile?.name]));
       for (const m of v.messages ?? []) {
         const base = { id: m.id, from: m.from, at: Number(m.timestamp) * 1000, type: m.type, profileName: names[m.from] ?? null };
@@ -146,5 +158,5 @@ export function parseWebhook(payload, { phoneNumberId } = {}) {
       }
     }
   }
-  return { messages, statuses };
+  return { messages, statuses, failures };
 }
