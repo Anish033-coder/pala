@@ -11,12 +11,16 @@ import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3
 import { PollyClient } from '@aws-sdk/client-polly';
 import { Store } from './store.mjs';
 import { MetaWhatsApp } from './whatsapp.mjs';
+import { TelegramBot, RoutingMessenger } from './telegram.mjs';
 
 export const logger = new Logger({ serviceName: process.env.POWERTOOLS_SERVICE_NAME ?? 'pala' });
 
 let cached;
 
-/** The WhatsApp secret: {"accessToken","appSecret","verifyToken","phoneNumberId"}; cached for 5 minutes. */
+/**
+ * The messaging secret: {"accessToken","appSecret","verifyToken","phoneNumberId"} for WhatsApp,
+ * plus optional "telegramToken" and "telegramWebhookSecret" for Telegram; cached for 5 minutes.
+ */
 export async function whatsappSecret() {
   const s = await getSecret(process.env.WHATSAPP_SECRET_NAME, { transform: 'json', maxAge: 300 });
   for (const k of ['accessToken', 'appSecret', 'verifyToken', 'phoneNumberId']) {
@@ -65,10 +69,11 @@ export async function makeDeps({ messenger: withMessenger = true } = {}) {
   if (!withMessenger) return cached;
   // The secret is re-read through Powertools' 5-minute cache, so a rotated token takes effect quickly.
   const secret = await whatsappSecret();
-  const messenger = new MetaWhatsApp({
+  const whatsapp = new MetaWhatsApp({
     phoneNumberId: secret.phoneNumberId,
     accessToken: secret.accessToken,
     apiVersion: process.env.GRAPH_API_VERSION ?? 'v23.0',
   });
-  return { ...cached, secret, messenger };
+  const telegram = secret.telegramToken ? new TelegramBot({ token: secret.telegramToken }) : null;
+  return { ...cached, secret, messenger: new RoutingMessenger({ whatsapp, telegram }) };
 }

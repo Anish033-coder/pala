@@ -306,7 +306,7 @@ Resources:
   InboundFunction:
     Type: AWS::Serverless::Function
     Properties:
-      Description: WhatsApp webhook - signature check, de-duplication, answers to waiting workflows
+      Description: WhatsApp and Telegram webhooks - sender check, de-duplication, answers to waiting workflows
       Handler: inbound.handler
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref PalaTable }
@@ -324,6 +324,9 @@ Resources:
         Receive:
           Type: HttpApi
           Properties: { Method: POST, Path: /webhook }
+        Telegram:
+          Type: HttpApi
+          Properties: { Method: POST, Path: /telegram }
     Metadata:
       BuildMethod: esbuild
       BuildProperties:
@@ -430,6 +433,9 @@ Outputs:
   WebhookUrl:
     Description: Paste into Meta's WhatsApp > Configuration > Callback URL
     Value: !Sub https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/webhook
+  TelegramWebhookUrl:
+    Description: Registered with Telegram by scripts/telegram-setup.mjs
+    Value: !Sub https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/telegram
   StateMachineArn:
     Value: !Ref NightStateMachine
   StartNightFunctionName:

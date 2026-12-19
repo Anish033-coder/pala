@@ -1,10 +1,12 @@
-// The WhatsApp webhook: API Gateway (HTTP API) -> this Lambda.
-// GET answers Meta's verification challenge. POST checks the signature,
-// drops redeliveries, works out what each message means and, when it answers
-// a waiting question, hands the answer to Step Functions with SendTaskSuccess.
+// The messaging webhooks: API Gateway (HTTP API) -> this Lambda.
+// /webhook is WhatsApp: GET answers Meta's verification challenge; POST checks the
+// signature. /telegram is Telegram: POST checks the secret-token header. Both then
+// drop redeliveries, work out what each message means and, when it answers a
+// waiting question, hand the answer to Step Functions with SendTaskSuccess.
 
 import { makeDeps, logger } from '../lib/deps.mjs';
 import { parseWebhook, verifySignature } from '../lib/whatsapp.mjs';
+import { parseTelegramUpdate, verifyTelegramSecret } from '../lib/telegram.mjs';
 import { intentOf } from '../lib/intent.mjs';
 import { joinMessage, morningMessage, alertMessage, TEXTS } from '../lib/messages.mjs';
 import { gradeFields } from './night.mjs';
@@ -16,6 +18,8 @@ export const handler = async (event, context) => {
 
 export async function inbound(event, deps) {
   const method = event.requestContext?.http?.method ?? event.httpMethod;
+  const path = event.rawPath ?? event.requestContext?.http?.path ?? event.path ?? '';
+  if (path.endsWith('/telegram')) return telegramInbound(event, method, deps);
   if (method === 'GET') return verifyChallenge(event.queryStringParameters ?? {}, deps.secret.verifyToken);
 
   const raw = Buffer.from(event.body ?? '', event.isBase64Encoded ? 'base64' : 'utf8');
@@ -51,6 +55,42 @@ export async function inbound(event, deps) {
   }
   if (statuses) deps.logger.info('delivery statuses', { count: statuses, failed: failures.length });
   return failed ? { statusCode: 500, body: 'retry' } : { statusCode: 200, body: 'ok' };
+}
+
+/** One Telegram update per request. Telegram retries until it gets a 2xx, like Meta. */
+async function telegramInbound(event, method, deps) {
+  if (method !== 'POST') return { statusCode: 405, body: 'method not allowed' };
+  const given = header(event.headers, 'x-telegram-bot-api-secret-token');
+  if (!verifyTelegramSecret(given, deps.secret.telegramWebhookSecret)) {
+    deps.logger.warn('rejected Telegram webhook: bad secret token');
+    return { statusCode: 401, body: 'bad secret token' };
+  }
+  let update;
+  try {
+    update = JSON.parse(Buffer.from(event.body ?? '', event.isBase64Encoded ? 'base64' : 'utf8').toString('utf8'));
+  } catch {
+    return { statusCode: 400, body: 'bad json' };
+  }
+  const msg = parseTelegramUpdate(update);
+  if (!msg) return { statusCode: 200, body: 'ignored' };
+  if (msg.callbackQueryId) {
+    // Stop the spinner on the pressed button; a failure here must not lose the answer.
+    await Promise.resolve(deps.messenger.answerCallback?.(msg.callbackQueryId)).catch((err) =>
+      deps.logger.warn('answerCallback failed', { error: err.message }),
+    );
+  }
+  if (!(await deps.store.claimMessage(msg.id, deps.now()))) {
+    deps.logger.info('duplicate delivery dropped', { messageId: msg.id });
+    return { statusCode: 200, body: 'ok' };
+  }
+  try {
+    await handleMessage(msg, deps);
+  } catch (err) {
+    deps.logger.error('message failed', { messageId: msg.id, type: msg.type, error: err.message });
+    await deps.store.releaseMessage(msg.id);
+    return { statusCode: 500, body: 'retry' };
+  }
+  return { statusCode: 200, body: 'ok' };
 }
 
 function verifyChallenge(q, verifyToken) {

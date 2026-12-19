@@ -13,6 +13,7 @@ import { assess, baseline, isAlert, RULE_VERSION } from '../lib/rule.mjs';
 import { outcome } from '../lib/grade.mjs';
 import { alertMessage, statusMessage, morningMessage, voiceScript, tempHi, TEXTS } from '../lib/messages.mjs';
 import { WhatsAppError } from '../lib/whatsapp.mjs';
+import { TelegramError } from '../lib/telegram.mjs';
 import { sendVoiceNote } from '../lib/voice.mjs';
 
 const TAP_WAIT_S = 3 * 3600; // matches TimeoutSeconds in the state machine
@@ -55,6 +56,11 @@ export async function sendWithFallback(deps, farmer, msg, template) {
     if (err instanceof WhatsAppError && (err.windowClosed || err.notAllowedRecipient)) {
       deps.logger.error('message not delivered', { kind: msg.kind, code: err.code });
       return { id: null, via: 'undelivered', code: err.code };
+    }
+    if (err instanceof TelegramError && err.undeliverable) {
+      // The farmer blocked the bot or deleted the chat.
+      deps.logger.error('message not delivered', { kind: msg.kind, code: `telegram ${err.status}` });
+      return { id: null, via: 'undelivered', code: `telegram ${err.status}` };
     }
     throw err;
   }

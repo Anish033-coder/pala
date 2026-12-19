@@ -90,6 +90,7 @@ You need an AWS account (we use Mumbai, `ap-south-1`), Node.js 22, the AWS SAM C
 1. **Store the WhatsApp secret.** In Secrets Manager, create a secret named `pala/whatsapp` (type “Other”) with four keys: `accessToken` (a System User token), `appSecret` (App settings → Basic), `verifyToken` (any random string you choose) and `phoneNumberId` (WhatsApp → API Setup).
 2. **Deploy.** Locally: `npm ci && sam build && sam deploy`. Or from GitHub: create the deploy role once with `aws cloudformation deploy --template-file infra/github-deploy-role.yaml --stack-name github-deploy-pala --capabilities CAPABILITY_NAMED_IAM --region ap-south-1`, then set the repository variable `AWS_DEPLOY_ROLE_ARN` to its `RoleArn` output; every push to `main` then deploys.
 3. **Connect WhatsApp.** In the Meta app: WhatsApp → Configuration (in apps made with the WhatsApp use case: Use cases → Customize → Configuration) → Callback URL = the stack's `WebhookUrl` output, Verify token = your `verifyToken`; subscribe to `messages`. Meta warns that some webhooks are not sent while an app is in Development mode. If farmers' replies don't arrive, switch the app to Live; App settings → Basic then needs the privacy and terms URLs ([PRIVACY.md](PRIVACY.md), [TERMS.md](TERMS.md)), the icon `docs/pala-icon-1024.png` and a category.
+3b. **Or connect Telegram.** Add `telegramToken` (from @BotFather) and `telegramWebhookSecret` (letters, digits, `_` or `-`) to the same secret, deploy, then run `node scripts/telegram-setup.mjs --url <TelegramWebhookUrl output>`; it prints the bot's link for farmers. Same flow, buttons, voice note and scoreboard; a Telegram farmer's address is `tg:<chat id>`. During the event Meta locked the new WhatsApp business account (error 131031, pending review), so the pilot also runs on Telegram.
 4. **Farmers join on WhatsApp.** A verified number sends any message to the test number, taps “हाँ, जुड़ना है” and shares the field's location pin. `node scripts/farmer.mjs list` shows who has joined, without phone numbers.
 5. **Run a night now** instead of waiting for 4 PM: the alert or status goes out at once and the morning question 3 minutes later.
    ```sh
@@ -99,7 +100,7 @@ You need an AWS account (we use Mumbai, `ap-south-1`), Node.js 22, the AWS SAM C
    A past night from the archive, labelled REPLAY on every message: `--payload '{"mode":"replay","replayDate":"2023-01-14"}'`.
 6. **Open the scoreboard** at the stack's `ScoreboardUrl` output.
 
-`npm test` runs the 66 tests with no AWS account needed.
+`npm test` runs the 77 tests with no AWS account needed.
 
 ## Limits
 
