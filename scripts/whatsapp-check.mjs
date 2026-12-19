@@ -72,10 +72,17 @@ const token = app
     })
   : null;
 
-// 3. The phone number Pala sends from.
+// 3. The phone number Pala sends from, and (from its health status) the WhatsApp account it belongs to.
+const healthWabas = [];
 await step('Phone number', async () => {
-  const p = await graph(`${secret.phoneNumberId}?fields=display_phone_number,verified_name,quality_rating`);
+  const p = await graph(`${secret.phoneNumberId}?fields=display_phone_number,verified_name,quality_rating,health_status`);
   console.log(`\nPhone number: ${p.display_phone_number} ("${p.verified_name}"), quality ${p.quality_rating ?? '?'}`);
+  const h = p.health_status ?? {};
+  console.log(`  can send messages: ${h.can_send_message ?? '?'}`);
+  for (const e of h.entities ?? []) {
+    console.log(`  ${String(e.entity_type).padEnd(14)} ${e.id}  ${e.can_send_message ?? ''}${e.errors?.length ? `  ${e.errors.map((x) => x.error_description).join('; ')}` : ''}`);
+    if (e.entity_type === 'WABA') healthWabas.push(e.id);
+  }
 });
 
 // 4. Where Meta sends this number's message webhooks. The first one set wins: a phone number
@@ -115,6 +122,7 @@ await step('Assigned WhatsApp accounts', async () => {
   console.log(`Assigned to this system user: ${assigned.map((w) => `"${w.name}" (${w.id})`).join(', ') || 'none'}`);
   for (const w of assigned) found.add(w.id);
 });
+for (const id of healthWabas) found.add(id);
 if (args.waba) found.add(args.waba);
 const wabaIds = [...found];
 if (wabaIds.length === 0) {
@@ -122,17 +130,25 @@ if (wabaIds.length === 0) {
   console.log('Assign assets → WhatsApp accounts, give the test account Full control, then run this again.');
 }
 for (const waba of wabaIds) {
-  await step(`WhatsApp account ${waba}`, async () => {
+  console.log(`\nWhatsApp account ${waba}:`);
+  const isPalas = healthWabas.includes(waba);
+  await step('  phone numbers', async () => {
     const numbers = (await graph(`${waba}/phone_numbers?fields=id`)).data ?? [];
-    const hasPhone = numbers.some((n) => n.id === secret.phoneNumberId);
+    console.log(`  ${numbers.some((n) => n.id === secret.phoneNumberId) ? 'has' : 'does not have'} Pala's phone number`);
+  });
+  const subscribed = await step('  subscribed apps', async () => {
     const apps = (await graph(`${waba}/subscribed_apps`)).data ?? [];
-    const subscribed = apps.some((a) => (a.whatsapp_business_api_data?.id ?? a.id) === app?.id);
-    console.log(`\nWhatsApp account ${waba}: ${hasPhone ? 'has' : 'does not have'} Pala's phone number; app ${subscribed ? 'SUBSCRIBED' : 'NOT subscribed'}`);
-    if (hasPhone && !subscribed && args.subscribe) {
+    const names = apps.map((a) => a.whatsapp_business_api_data?.name ?? a.name ?? a.id).join(', ') || 'none';
+    const yes = apps.some((a) => (a.whatsapp_business_api_data?.id ?? a.id) === app?.id);
+    console.log(`  apps subscribed: ${names}; Pala ${yes ? 'SUBSCRIBED' : 'NOT subscribed'}`);
+    return yes;
+  });
+  if (subscribed === false && args.subscribe && (isPalas || args.waba === waba)) {
+    await step('  subscribing', async () => {
       const r = await graph(`${waba}/subscribed_apps`, { method: 'POST' });
       console.log(`  Subscribed now: ${r.success === true ? 'yes' : JSON.stringify(r)}`);
-    } else if (hasPhone && !subscribed) {
-      console.log('  Run again with --subscribe to fix this.');
-    }
-  });
+    });
+  } else if (subscribed === false) {
+    console.log('  Run again with --subscribe to fix this.');
+  }
 }
