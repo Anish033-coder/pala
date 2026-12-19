@@ -76,15 +76,21 @@ await step('Phone number', async () => {
   console.log(`\nPhone number: ${p.display_phone_number} ("${p.verified_name}"), quality ${p.quality_rating ?? '?'}`);
 });
 
-// 4. Whether the app is subscribed to each WhatsApp account that has Pala's number.
-const wabaIds = [
-  ...new Set([
-    ...(args.waba ? [args.waba] : []),
-    ...(token?.granular_scopes ?? []).filter((g) => g.scope?.startsWith('whatsapp_business')).flatMap((g) => g.target_ids ?? []),
-  ]),
-];
+// 4. Find the WhatsApp Business Accounts this token can reach: the token's scopes, the accounts
+//    assigned to this system user, and --waba.
+const scopes = token?.granular_scopes ?? [];
+console.log(`\nToken scope targets: ${scopes.map((g) => `${g.scope}${g.target_ids ? ` [${g.target_ids.join(', ')}]` : ' [all]'}`).join('; ') || 'none listed'}`);
+const found = new Set(scopes.filter((g) => g.scope?.startsWith('whatsapp_business')).flatMap((g) => g.target_ids ?? []));
+await step('Assigned WhatsApp accounts', async () => {
+  const assigned = (await graph('me/assigned_whatsapp_business_accounts?fields=id,name')).data ?? [];
+  console.log(`Assigned to this system user: ${assigned.map((w) => `"${w.name}" (${w.id})`).join(', ') || 'none'}`);
+  for (const w of assigned) found.add(w.id);
+});
+if (args.waba) found.add(args.waba);
+const wabaIds = [...found];
 if (wabaIds.length === 0) {
-  console.log('\nNo WhatsApp Business Account ID found. Copy it from API Setup and run again with --waba <id>.');
+  console.log('\nNo WhatsApp Business Account found. In Business settings, open System users → pala-server →');
+  console.log('Assign assets → WhatsApp accounts, give the test account Full control, then run this again.');
 }
 for (const waba of wabaIds) {
   await step(`WhatsApp account ${waba}`, async () => {
