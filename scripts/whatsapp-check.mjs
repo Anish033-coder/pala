@@ -13,7 +13,9 @@ import { parseArgs } from 'node:util';
 import { SecretsManagerClient, GetSecretValueCommand } from '@aws-sdk/client-secrets-manager';
 
 const GRAPH = 'https://graph.facebook.com/v23.0';
-const { values: args } = parseArgs({ options: { subscribe: { type: 'boolean' }, waba: { type: 'string' } } });
+const { values: args } = parseArgs({
+  options: { subscribe: { type: 'boolean' }, waba: { type: 'string' }, callback: { type: 'string' } },
+});
 const region = process.env.AWS_REGION ?? 'ap-south-1';
 const secretName = process.env.PALA_SECRET ?? 'pala/whatsapp';
 
@@ -76,7 +78,34 @@ await step('Phone number', async () => {
   console.log(`\nPhone number: ${p.display_phone_number} ("${p.verified_name}"), quality ${p.quality_rating ?? '?'}`);
 });
 
-// 4. Find the WhatsApp Business Accounts this token can reach: the token's scopes, the accounts
+// 4. Where Meta sends this number's message webhooks. The first one set wins: a phone number
+//    override, then a WhatsApp account override, then the app's callback URL. With --callback <url>,
+//    point the phone number override at that URL (Meta checks it with the verify token first).
+const hooks = await step('Webhook configuration', async () => {
+  const c = (await graph(`${secret.phoneNumberId}?fields=webhook_configuration`)).webhook_configuration ?? {};
+  console.log('\nWhere Meta sends message webhooks for this number (the first one set wins):');
+  console.log(`  phone number override:     ${c.phone_number ?? 'none'}`);
+  console.log(`  WhatsApp account override: ${c.whatsapp_business_account ?? 'none'}`);
+  console.log(`  app callback URL:          ${c.application ?? 'none'}`);
+  return c;
+});
+if (args.callback && hooks) {
+  const effective = hooks.phone_number ?? hooks.whatsapp_business_account ?? hooks.application;
+  if (effective === args.callback) {
+    console.log(`  Messages already go to ${args.callback}`);
+  } else {
+    await step('Setting the phone number override', async () => {
+      const r = await graph(secret.phoneNumberId, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ webhook_configuration: { override_callback_uri: args.callback, verify_token: secret.verifyToken } }),
+      });
+      console.log(`  Phone number override set to ${args.callback}: ${r.success === true ? 'yes' : JSON.stringify(r)}`);
+    });
+  }
+}
+
+// 5. Find the WhatsApp Business Accounts this token can reach: the token's scopes, the accounts
 //    assigned to this system user, and --waba.
 const scopes = token?.granular_scopes ?? [];
 console.log(`\nToken scope targets: ${scopes.map((g) => `${g.scope}${g.target_ids ? ` [${g.target_ids.join(', ')}]` : ' [all]'}`).join('; ') || 'none listed'}`);
