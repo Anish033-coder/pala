@@ -2,17 +2,20 @@
 // Checks the WhatsApp side of Pala from your own terminal, with your AWS credentials.
 // It reads the secret pala/whatsapp and never prints the token or the app secret.
 //
-//   node scripts/whatsapp-check.mjs              token type and expiry, the phone number, and whether
-//                                                the Pala app is subscribed to the WhatsApp account
-//   node scripts/whatsapp-check.mjs --subscribe  subscribe the app to the account if it isn't, which
-//                                                message webhooks need
+//   node scripts/whatsapp-check.mjs                  token kind and expiry, the phone number, and whether
+//                                                    the Pala app is subscribed to the WhatsApp account
+//   node scripts/whatsapp-check.mjs --subscribe      subscribe the app to the account if it isn't, which
+//                                                    message webhooks need
+//   ... --waba <id>                                  the WhatsApp Business Account ID (from API Setup), if
+//                                                    the token's scopes don't name it
 
+import { parseArgs } from 'node:util';
 import { SecretsManagerClient, GetSecretValueCommand } from '@aws-sdk/client-secrets-manager';
 
 const GRAPH = 'https://graph.facebook.com/v23.0';
+const { values: args } = parseArgs({ options: { subscribe: { type: 'boolean' }, waba: { type: 'string' } } });
 const region = process.env.AWS_REGION ?? 'ap-south-1';
 const secretName = process.env.PALA_SECRET ?? 'pala/whatsapp';
-const subscribe = process.argv.includes('--subscribe');
 
 const sm = new SecretsManagerClient({ region });
 const secret = JSON.parse((await sm.send(new GetSecretValueCommand({ SecretId: secretName }))).SecretString ?? '{}');
@@ -22,10 +25,10 @@ for (const key of ['accessToken', 'appSecret', 'verifyToken', 'phoneNumberId']) 
 }
 if (!secret.accessToken || !secret.phoneNumberId) process.exit(1);
 
-async function graph(path, init = {}) {
+async function graph(path, { noAuth = false, ...init } = {}) {
   const res = await fetch(`${GRAPH}/${path}`, {
     ...init,
-    headers: { Authorization: `Bearer ${secret.accessToken}`, ...(init.headers ?? {}) },
+    headers: { ...(noAuth ? {} : { Authorization: `Bearer ${secret.accessToken}` }), ...(init.headers ?? {}) },
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -35,39 +38,66 @@ async function graph(path, init = {}) {
   return body;
 }
 
-// 1. The token: kind, expiry and scopes. A token from "Try it out" is a USER token that expires within a day.
-const token = (await graph(`debug_token?input_token=${encodeURIComponent(secret.accessToken)}`)).data ?? {};
-const expires = !token.expires_at ? 'never' : new Date(token.expires_at * 1000).toISOString();
-console.log(`\nToken: ${token.type ?? '?'}, valid ${token.is_valid}, expires ${expires}, app ${token.app_id ?? '?'}`);
-const scopes = token.scopes ?? [];
-for (const need of ['whatsapp_business_messaging', 'whatsapp_business_management']) {
-  console.log(`  ${need.padEnd(30)} ${scopes.includes(need) ? 'yes' : 'MISSING'}`);
-}
-if (token.type !== 'SYSTEM_USER') console.log('  This is not the permanent System User token. Replace it before it expires.');
-
-// 2. The phone number Pala sends from.
-const phone = await graph(`${secret.phoneNumberId}?fields=display_phone_number,verified_name,quality_rating,code_verification_status`);
-console.log(`\nPhone number ${phone.display_phone_number} ("${phone.verified_name}"), quality ${phone.quality_rating ?? '?'}`);
-
-// 3. The WhatsApp accounts this token can reach, and whether the Pala app is subscribed to each.
-const wabaIds = [
-  ...new Set(
-    (token.granular_scopes ?? [])
-      .filter((g) => g.scope?.startsWith('whatsapp_business'))
-      .flatMap((g) => g.target_ids ?? []),
-  ),
-];
-if (wabaIds.length === 0) console.log('\nNo WhatsApp account found in the token\'s scopes.');
-for (const waba of wabaIds) {
-  const numbers = (await graph(`${waba}/phone_numbers?fields=id`)).data ?? [];
-  const hasPhone = numbers.some((n) => n.id === secret.phoneNumberId);
-  const apps = (await graph(`${waba}/subscribed_apps`)).data ?? [];
-  const subscribed = apps.some((a) => (a.whatsapp_business_api_data?.id ?? a.id) === token.app_id);
-  console.log(`\nWhatsApp account ${waba}: ${hasPhone ? 'has' : 'does not have'} Pala's phone number; app ${subscribed ? 'SUBSCRIBED' : 'NOT subscribed'}`);
-  if (hasPhone && !subscribed && subscribe) {
-    const r = await graph(`${waba}/subscribed_apps`, { method: 'POST' });
-    console.log(`  Subscribed now: ${r.success === true ? 'yes' : JSON.stringify(r)}`);
-  } else if (hasPhone && !subscribed) {
-    console.log('  Run again with --subscribe to fix this.');
+async function step(title, fn) {
+  try {
+    return await fn();
+  } catch (err) {
+    console.log(`\n${title}: FAILED, ${err.message}`);
+    return null;
   }
+}
+
+// 1. The app this token belongs to.
+const app = await step('App', async () => {
+  const a = await graph('app?fields=id,name');
+  console.log(`\nApp: ${a.name} (${a.id})`);
+  return a;
+});
+
+// 2. The token: kind, expiry and scopes. A token from "Try it out" is a USER token that expires within a day.
+//    debug_token wants the app's own token (app id | app secret).
+const token = app
+  ? await step('Token', async () => {
+      const appToken = encodeURIComponent(`${app.id}|${secret.appSecret}`);
+      const t = (await graph(`debug_token?input_token=${encodeURIComponent(secret.accessToken)}&access_token=${appToken}`, { noAuth: true })).data ?? {};
+      const expires = !t.expires_at ? 'never' : new Date(t.expires_at * 1000).toISOString();
+      console.log(`\nToken: ${t.type ?? '?'}, valid ${t.is_valid}, expires ${expires}`);
+      for (const need of ['whatsapp_business_messaging', 'whatsapp_business_management']) {
+        console.log(`  ${need.padEnd(30)} ${(t.scopes ?? []).includes(need) ? 'yes' : 'MISSING'}`);
+      }
+      if (t.type !== 'SYSTEM_USER') console.log('  Not the permanent System User token: replace it before it expires.');
+      return t;
+    })
+  : null;
+
+// 3. The phone number Pala sends from.
+await step('Phone number', async () => {
+  const p = await graph(`${secret.phoneNumberId}?fields=display_phone_number,verified_name,quality_rating`);
+  console.log(`\nPhone number: ${p.display_phone_number} ("${p.verified_name}"), quality ${p.quality_rating ?? '?'}`);
+});
+
+// 4. Whether the app is subscribed to each WhatsApp account that has Pala's number.
+const wabaIds = [
+  ...new Set([
+    ...(args.waba ? [args.waba] : []),
+    ...(token?.granular_scopes ?? []).filter((g) => g.scope?.startsWith('whatsapp_business')).flatMap((g) => g.target_ids ?? []),
+  ]),
+];
+if (wabaIds.length === 0) {
+  console.log('\nNo WhatsApp Business Account ID found. Copy it from API Setup and run again with --waba <id>.');
+}
+for (const waba of wabaIds) {
+  await step(`WhatsApp account ${waba}`, async () => {
+    const numbers = (await graph(`${waba}/phone_numbers?fields=id`)).data ?? [];
+    const hasPhone = numbers.some((n) => n.id === secret.phoneNumberId);
+    const apps = (await graph(`${waba}/subscribed_apps`)).data ?? [];
+    const subscribed = apps.some((a) => (a.whatsapp_business_api_data?.id ?? a.id) === app?.id);
+    console.log(`\nWhatsApp account ${waba}: ${hasPhone ? 'has' : 'does not have'} Pala's phone number; app ${subscribed ? 'SUBSCRIBED' : 'NOT subscribed'}`);
+    if (hasPhone && !subscribed && args.subscribe) {
+      const r = await graph(`${waba}/subscribed_apps`, { method: 'POST' });
+      console.log(`  Subscribed now: ${r.success === true ? 'yes' : JSON.stringify(r)}`);
+    } else if (hasPhone && !subscribed) {
+      console.log('  Run again with --subscribe to fix this.');
+    }
+  });
 }
