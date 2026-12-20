@@ -129,6 +129,7 @@ export function buildReports(rows, predictions) {
       farmer: r.farmer,
       morning: r.morning,
       answer,
+      amount: answer === 'yes' && AMOUNT[r.amount] ? r.amount : null,
       words: r.wordsOk ? (r.words ?? null) : null,
       askedAt: r.askedAt ?? null,
       prediction: p,
@@ -161,6 +162,8 @@ const num = (v, digits = 1) => (v === null || v === undefined || Number.isNaN(Nu
 
 const LEVEL = { HIGH: ['High risk', 'ज़्यादा ख़तरा'], MEDIUM: ['Medium risk', 'मध्यम ख़तरा'], LOW: ['Low risk', 'कम ख़तरा'] };
 const ANSWER = { yes: 'Frost seen (पाला दिखा)', no: 'No frost (नहीं दिखा)', unsure: 'Not sure (पता नहीं)' };
+const AMOUNT = { 'a little': 'a little (थोड़ा)', moderate: 'moderate (मध्यम)', 'a lot': 'a lot (बहुत)' };
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const RESULT = {
   hit: ['caught', 'good'],
   correct_all_clear: ['right all-clear', 'good'],
@@ -286,12 +289,12 @@ function reportsBlock(d) {
   }
   const rows = R.reports
     .map(
-      (r) => `<tr><td>${esc(day(r.morning))}</td><td>${esc(r.farmer)}</td><td>${esc(ANSWER[r.answer])}</td><td>${r.words ? `<q lang="hi">${esc(r.words)}</q>` : '<span class="quiet">–</span>'}</td><td>${
+      (r) => `<tr><td>${esc(day(r.morning))}</td><td>${esc(r.farmer)}</td><td>${esc(ANSWER[r.answer])}${r.amount ? `, ${esc(AMOUNT[r.amount])}` : ''}</td><td>${r.words ? `<q lang="hi">${esc(r.words)}</q>` : '<span class="quiet">–</span>'}</td><td>${
         r.outcomes ? resultTag(r.outcomes.v1) : '<span class="quiet">no prediction for this morning</span>'
       }</td></tr>`,
     )
     .join('');
-  return `<p class="count">${R.reports.length} reports from ${R.farmers} farmers about ${R.mornings} mornings; ${R.gradedReports} could be graded, covering ${R.gradedMornings} distinct ${R.gradedMornings === 1 ? 'morning' : 'mornings'}.</p>
+  return `<p class="count">${plural(R.reports.length, 'report', 'reports')} from ${plural(R.farmers, 'farmer', 'farmers')} about ${plural(R.mornings, 'morning', 'mornings')}; ${R.gradedReports} could be graded, covering ${plural(R.gradedMornings, 'distinct morning', 'distinct mornings')}.</p>
 ${pre}
 <div class="wrap"><table><caption>What each farmer said</caption>
 <thead><tr><th scope="col">Morning</th><th scope="col">Farmer</th><th scope="col">Answer</th><th scope="col">In their words (with permission)</th><th scope="col">Result for v1</th></tr></thead>

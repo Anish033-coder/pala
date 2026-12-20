@@ -87,9 +87,19 @@ test('phone reports: labels only, Hindi answers accepted, words only with permis
   const rows = reportsFromCsv(
     'farmer,morning,answer,words,words_ok,asked_at\nFarmer 1,2026-12-17,नहीं,कोहरा था,yes,2026-12-20T10:05+05:30\nFarmer 2,2026-12-18,हाँ,private,no,\n',
   );
-  assert.deepEqual(rows[0], { farmer: 'Farmer 1', morning: '2026-12-17', answer: 'no', words: 'कोहरा था', wordsOk: true, askedAt: '2026-12-20T10:05+05:30' });
+  assert.deepEqual(rows[0], { farmer: 'Farmer 1', morning: '2026-12-17', answer: 'no', amount: null, words: 'कोहरा था', wordsOk: true, askedAt: '2026-12-20T10:05+05:30' });
   assert.equal(rows[1].answer, 'yes');
   assert.equal(rows[1].words, null);
   assert.throws(() => reportsFromCsv('farmer,morning,answer,words,words_ok,asked_at\nFarmer 3,2026-12-17,yes,call 98290 12345,yes,\n'), /phone number/);
   assert.throws(() => reportsFromCsv('farmer,morning,answer,words,words_ok,asked_at\nFarmer 3,17 Dec,yes,,,\n'), /YYYY-MM-DD/);
+});
+
+test('phone reports: the amount of frost is a fixed label and goes only with a yes', async () => {
+  const { reportsFromCsv } = await import('../src/lib/evidence.mjs');
+  const head = 'farmer,morning,answer,amount,words,words_ok,asked_at\n';
+  const [a, b] = reportsFromCsv(`${head}Farmer 1,2026-12-18,yes,a lot,,no,2026-12-20\nFarmer 1,2026-12-17,no,,,no,2026-12-20\n`);
+  assert.equal(a.amount, 'a lot');
+  assert.equal(b.amount, null);
+  assert.throws(() => reportsFromCsv(`${head}Farmer 1,2026-12-18,no,a lot,,no,\n`), /only with a "yes"/);
+  assert.throws(() => reportsFromCsv(`${head}Farmer 1,2026-12-18,yes,he said it was bad,,no,\n`), /amount must be/);
 });

@@ -1,1 +1,5 @@
-farmer,morning,answer,words,words_ok,asked_at
+farmer,morning,answer,amount,words,words_ok,asked_at
+Farmer 1,2026-12-17,yes,a little,,no,2026-12-20
+Farmer 1,2026-12-18,yes,a lot,,no,2026-12-20
+Farmer 1,2026-12-19,yes,moderate,,no,2026-12-20
+Farmer 1,2026-12-20,yes,a little,,no,2026-12-20

@@ -10,8 +10,8 @@ Built for **Winter Hacks** (WeMakeDevs × AWS Builder Center), 17–20 Dec 2026.
 - **The workflow:** [`statemachine/night.asl.json`](statemachine/night.asl.json), one Standard execution per farmer-night that pauses on a task token until the farmer taps.
 - **The rule:** [`src/lib/rule.mjs`](src/lib/rule.mjs), frozen as v1 on 16 Dec.
 - **No stale answers:** `takeTokenFor` in [`src/lib/store.mjs`](src/lib/store.mjs) and the answer guard in [`src/handlers/inbound.mjs`](src/handlers/inbound.mjs).
-- **The evidence:** [`data/replay-b/ground-truth.csv`](data/replay-b/ground-truth.csv), every reading with its source, graded by [`scripts/replay.mjs`](scripts/replay.mjs).
-- **Tests:** `npm test` runs 88 tests with no AWS account; CI also runs cfn-lint and `sam build` on every push.
+- **The evidence:** [`data/replay-b/ground-truth.csv`](data/replay-b/ground-truth.csv), every reading with its source, graded by [`scripts/replay.mjs`](scripts/replay.mjs); this week's predictions and phone answers in [`data/evidence`](data/evidence).
+- **Tests:** `npm test` runs 90 tests with no AWS account; CI also runs cfn-lint and `sam build` on every push.
 
 ## Why
 
@@ -28,9 +28,17 @@ The 199 District Agromet Units that turned forecasts into farm advice were disco
 
 Three kinds of evidence, kept apart because they are worth different amounts. Every number here is on the [scoreboard](https://zadz2nn4jk.execute-api.ap-south-1.amazonaws.com/) or in [`data/`](data).
 
-**The live pilot (asked before the morning).** One night so far, 19 to 20 Dec, with two participants on Telegram: the developer and one member of his family. Pala's prediction went out at 23:42 IST, about seven hours before the coldest hour instead of the planned thirteen, because the pilot started late. Their 8 AM answers grade it. This demonstrates the system end to end; it cannot measure accuracy.
+**The live pilot (asked before the morning).** One night so far, 19 to 20 Dec, with two participants on Telegram: the developer and one member of his family. Pala's prediction went out at 23:42 IST, about seven hours before the coldest hour instead of the planned thirteen, because the pilot started late. Pala told both Low risk, and at 8 AM both answered that they saw no frost: two right all-clears for every rule, on a single morning. This demonstrates the system end to end; it cannot measure accuracy. Pala runs again every evening and the scoreboard updates itself.
 
-**Farmers asked by phone (asked afterwards).** On 20 Dec, farmers near Fatehpur are asked about each morning from 17 to 20 Dec. Their answers are graded only against predictions written down before that morning: two exist, for 17 and 18 Dec, written on 16 Dec. The station read 3.3 °C with fog on the 17th, between our frost lines, so the station alone cannot settle it; a 1.5 °C reading reported on the 19th is not clearly dated.
+**Farmers asked by phone (asked afterwards).** On 20 Dec a farmer near Fatehpur was asked about each morning from 17 to 20 Dec, without being told what Pala had predicted. He saw frost on all four: a little on the 17th and the 20th, a lot on the 18th, a moderate amount on the 19th. His answers are graded only against predictions written down before that morning: for 17 and 18 Dec, written on 16 Dec; for 20 Dec, Pala's live message the night before, for the developer's family field near Fatehpur. Nothing was written down for the 19th, so it is not graded.
+
+| Rule | Frost mornings caught (of 3) | Missed |
+| --- | --- | --- |
+| Pala v1 (the live rule) | 2 (17 and 18 Dec) | 1 (20 Dec) |
+| Pala v0 (the first rule) | 0 | 3 |
+| The plain 2 m forecast, ≤ 2 °C | 0 | 3 |
+
+The station agrees about the 18th: Fatehpur read 1.5 °C ([PTI](https://theprint.in/india/western-disturbance-to-bring-cloudy-skies-in-rajasthan-this-weekend/3130334/)). It read 3.3 °C with fog on the 17th, which makes frost less likely; that catch rests on the farmer alone. The 20th is a disagreement we keep: the developer saw no frost in his own field that morning, and the farmer saw a little in his. Frost is patchy, which is why each participant answers for their own field. One farmer recalling four mornings, up to three days later, is weak evidence: it cannot set rates, and with no frost-free mornings in it, it says nothing about false alarms.
 
 **Last winter, replayed.** 90 nights (2 Dec 2025 to 1 Mar 2026) of day-ahead forecasts for the Fatehpur cell, graded against the 15 mornings with a sourced reading at Fatehpur. Frost means a reading of 2 °C or less; no frost means 4 °C or more.
 

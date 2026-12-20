@@ -318,6 +318,26 @@ test('phone reports are graded only against a prediction written before that mor
   assert.equal(r.reports[1].words, null);
 });
 
+test('phone reports show the amount of frost and count one farmer as one farmer', () => {
+  const predictions = [{ morning: '2026-12-18', madeAt: '16 Dec, 16:50 IST', low2m: 8.3, sky: 'clear, calm', v1: 'MEDIUM', v0: 'LOW', baseline2m: false, station: '1.5 °C (PTI, 18 Dec)' }];
+  const reports = buildReports(
+    [
+      { farmer: 'Farmer 1', morning: '2026-12-18', answer: 'yes', amount: 'a lot', wordsOk: false },
+      { farmer: 'Farmer 1', morning: '2026-12-19', answer: 'yes', amount: 'moderate', wordsOk: false },
+      { farmer: 'Farmer 1', morning: '2026-12-16', answer: 'no', amount: 'a lot', wordsOk: false },
+    ],
+    predictions,
+  );
+  assert.equal(reports.reports[0].amount, 'a lot');
+  assert.equal(reports.reports[2].amount, null); // an amount never travels with a "no"
+  assert.equal(reports.scores.v1.hit, 1);
+  assert.equal(reports.scores.v0.miss, 1);
+  const html = renderHtml(sampleBoard({ reports, predictions }));
+  assert.match(html, /3 reports from 1 farmer about 3 mornings; 1 could be graded, covering 1 distinct morning\./);
+  assert.match(html, /Frost seen \(पाला दिखा\), a lot \(बहुत\)/);
+  assert.match(html, /no prediction for this morning/);
+});
+
 test('the replay section shows where alerts went and says plainly that alert counts are not accuracy', () => {
   const replay = JSON.parse(readFileSync(new URL('../data/replay-b/results.json', import.meta.url), 'utf8'));
   const html = renderHtml(sampleBoard({ replay }));
