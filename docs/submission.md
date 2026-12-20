@@ -14,7 +14,7 @@ Copy these into the Winter Hacks form. Check every number against the scoreboard
 
 ## Write-up
 
-**The problem.** In Rajasthan's Shekhawati, a few frost nights each winter decide how much of a mustard crop survives. A light evening irrigation protects it, but only if the farmer knows that night. Weather apps forecast the air two metres above the ground; frost forms on the leaf, which on a clear, calm night gets several degrees colder. On 15 Dec 2026 the evening forecast for Fatehpur said 7.7 °C and the morning reading was −0.4 °C, with dew frozen in the fields. The district units that used to turn forecasts into farm advice were shut down in March 2024.
+**The problem, and why it's mine.** My family grows mustard near Fatehpur, in Rajasthan's Shekhawati, often the coldest place in the state. A few frost nights each winter decide how much of the crop survives. A light evening irrigation protects it, but only if the farmer knows that night. Weather apps forecast the air two metres above the ground; frost forms on the leaf, which on a clear, calm night gets several degrees colder. On 15 Dec 2026 the evening forecast for Fatehpur said 7.7 °C and the morning reading was −0.4 °C, with dew frozen in the fields. The district units that used to turn forecasts into farm advice were shut down in March 2024.
 
 **What Pala does.** At 5 PM it sends each farmer one message in Hindi, on Telegram or WhatsApp: tonight's frost risk for their field and IMD's advice. On a risky night the farmer taps "I'll irrigate" or "I can't", and gets a Hindi voice note. At 8 AM, every day, Pala asks "Did you see frost this morning?" and grades its own prediction on a public scoreboard: caught, missed, false alarm or right all-clear, side by side with the plain 2 m forecast. The frost rule is a few lines of code, not a model: leaf estimate = 2 m forecast low − a gap that depends on cloud and wind. Rule v1 was frozen on 16 Dec and has not changed since.
 
@@ -29,11 +29,11 @@ Copy these into the Winter Hacks form. Check every number against the scoreboard
 
 **What's next.** Learn each field's own gap from its morning answers (rule v2), move farmers to WhatsApp once Meta's review clears, and run a full season with farmers outside my family.
 
-## AI tools used (the rules require listing every one)
+## Who did what (solo entry; the rules require listing every AI tool)
 
+- **Me:** I chose the problem and the place, and made the scope calls: software only, Telegram when Meta locked WhatsApp, rule v1 frozen before any evaluation. I set up the AWS account and IAM user and ran every deploy, set up the Telegram bot and the WhatsApp attempt, tested each flow on my own phone, ran the pilot, called the farmer and made the video.
 - **Claude** (Anthropic): research, the replay's ground truth, most of the code and tests, and drafts of the docs.
 - **ChatGPT and Codex** (OpenAI): independent read-only review of the plan, code and claims; caught the stale-token bug and a wrong replay date.
-- I made the decisions, reviewed the work, deployed it, ran the pilot and called the farmers.
 
 ## Public APIs and data (credited)
 

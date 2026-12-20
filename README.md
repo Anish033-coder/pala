@@ -11,11 +11,11 @@ Built for **Winter Hacks** (WeMakeDevs × AWS Builder Center), 17–20 Dec 2026.
 - **The rule:** [`src/lib/rule.mjs`](src/lib/rule.mjs), frozen as v1 on 16 Dec.
 - **No stale answers:** `takeTokenFor` in [`src/lib/store.mjs`](src/lib/store.mjs) and the answer guard in [`src/handlers/inbound.mjs`](src/handlers/inbound.mjs).
 - **The evidence:** [`data/replay-b/ground-truth.csv`](data/replay-b/ground-truth.csv), every reading with its source, graded by [`scripts/replay.mjs`](scripts/replay.mjs); this week's predictions and phone answers in [`data/evidence`](data/evidence).
-- **Tests:** `npm test` runs 90 tests with no AWS account; CI also runs cfn-lint and `sam build` on every push.
+- **Tests:** `npm test` runs 91 tests with no AWS account; CI also runs cfn-lint and `sam build` on every push.
 
 ## Why
 
-Weather apps forecast the air two metres up. Frost forms on the leaf. On clear, calm winter nights the field gets much colder than the forecast says:
+My family grows mustard near Fatehpur, in Sikar, often the coldest place in Rajasthan. Weather apps forecast the air two metres up. Frost forms on the leaf. On clear, calm winter nights the field gets much colder than the forecast says:
 
 | Morning | 2 m forecast, morning low | Reported low at Fatehpur (Sikar) |
 | --- | --- | --- |
@@ -140,7 +140,7 @@ You need an AWS account (we use Mumbai, `ap-south-1`), Node.js 22, the AWS SAM C
    A past night from the archive, labelled REPLAY on every message: `--payload '{"mode":"replay","replayDate":"2023-01-14"}'`.
 6. **Open the scoreboard** at the stack's `ScoreboardUrl` output. To show last winter's replay, this week's predictions and the phone reports on it: `node scripts/replay.mjs`, then `node scripts/publish-evidence.mjs --bucket <BucketName>`.
 
-`npm test` runs the 88 tests with no AWS account needed.
+`npm test` runs the 91 tests with no AWS account needed.
 
 ## Limits
 
@@ -154,11 +154,13 @@ You need an AWS account (we use Mumbai, `ap-south-1`), Node.js 22, the AWS SAM C
 
 What Pala keeps about farmers, where, and how they delete it: [PRIVACY.md](PRIVACY.md). Terms of use: [TERMS.md](TERMS.md).
 
-## AI tools used
+## Who did what
 
+A solo entry. Every AI tool used is listed, as the rules require.
+
+- **Anish Kumawat** chose the problem and the place, and made the scope calls: software only, Telegram when Meta locked WhatsApp, rule v1 frozen before any evaluation. He set up the AWS account and IAM user and ran every deploy, set up the Telegram bot and the WhatsApp attempt, tested each flow on his own phone, ran the pilot, called the farmer and made the video.
 - **Claude** (Anthropic) researched the frost data and the replay's ground truth, wrote most of the code and tests, and drafted the docs.
 - **ChatGPT and Codex** (OpenAI) reviewed the plan, code and claims independently, read-only. They caught two real bugs: leftover test runs whose old buttons could have answered a live question, and a replay started for the wrong date.
-- **Anish** decided, reviewed, deployed, ran the pilot and called the farmers.
 
 ## Credits
 

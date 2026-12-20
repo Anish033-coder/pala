@@ -318,6 +318,15 @@ test('phone reports are graded only against a prediction written before that mor
   assert.equal(r.reports[1].words, null);
 });
 
+test('a judge can find every section from the guide at the top', () => {
+  const html = renderHtml(sampleBoard());
+  assert.match(html, /Pala in 30 seconds/);
+  for (const id of ['tonight', 'pilot', 'phone', 'replay', 'how']) {
+    assert.match(html, new RegExp(`href="#${id}"`));
+    assert.match(html, new RegExp(`<section[^>]* id="${id}"`));
+  }
+});
+
 test('phone reports show the amount of frost and count one farmer as one farmer', () => {
   const predictions = [{ morning: '2026-12-18', madeAt: '16 Dec, 16:50 IST', low2m: 8.3, sky: 'clear, calm', v1: 'MEDIUM', v0: 'LOW', baseline2m: false, station: '1.5 °C (PTI, 18 Dec)' }];
   const reports = buildReports(

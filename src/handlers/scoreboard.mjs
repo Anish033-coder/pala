@@ -379,6 +379,9 @@ a:focus-visible,summary:focus-visible{outline:3px solid var(--frost);outline-off
 .res{font-weight:600}.res-good{color:var(--low)}.res-bad{color:var(--high)}.res-quiet,.quiet{color:var(--muted)}
 .count{font-size:20px;font-weight:600;margin:6px 0 12px}
 .note{background:var(--paper);border:1px dashed var(--line);padding:12px 14px}
+.tour{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--sarson);padding:12px 18px 10px;margin:22px 0 0;max-width:46rem}
+.tour-title{font-weight:800;font-size:18px;margin:0 0 4px}
+.tour ol{margin:0;padding-left:22px}.tour li{margin:5px 0}.tour li::marker{color:var(--muted);font-weight:600}
 .small{font-size:15px}
 .wrap{overflow-x:auto;margin:12px 0 18px}
 table{width:100%;border-collapse:collapse;background:var(--paper);font-size:15px;font-variant-numeric:tabular-nums}
@@ -414,31 +417,42 @@ footer{margin-top:56px;padding-top:14px;border-top:1px solid var(--line);font-si
 <p class="updated">Updated ${esc(IST(d.generatedAt))} IST, ${esc(day(d.today))}. Rule ${esc(d.rule.version)}, frozen on 16 Dec 2026.</p>
 </header>
 
-<section>
+<nav class="tour" aria-labelledby="tour-title">
+<p class="tour-title" id="tour-title">Pala in 30 seconds</p>
+<ol>
+<li><a href="#tonight">Tonight</a>: the forecast at 2 m and Pala's estimate for the leaf, for each field.</li>
+<li><a href="#pilot">The late pilot</a>: each message Pala sent, and the 8 AM answer that graded it.</li>
+<li><a href="#phone">A farmer's reports</a>: this week's mornings, graded against predictions written before them.</li>
+<li><a href="#replay">Last winter, replayed</a>: Pala's two rules against the plain 2 m forecast, over 90 nights, every source linked.</li>
+<li><a href="#how">How it runs on AWS</a>: Scheduler, Step Functions, Lambda, DynamoDB, S3 and Polly, each with one job.</li>
+</ol>
+</nav>
+
+<section id="tonight">
 <h2>Tonight</h2>
 <p class="what">Night of ${esc(nightName(d.nightDate))}. The dark dot is the forecast at 2 m; the blue dot is Pala's estimate for the leaf.</p>
 ${tonightBlock(d)}
 </section>
 
-<section>
+<section id="pilot">
 <h2>The late pilot</h2>
 <p class="what">Pala's own runs, each graded by that participant's answer at 8 AM. The pilot started late, on the night of 19 Dec, on Telegram, with the developer and members of his family; sending on WhatsApp is blocked while Meta reviews the business account. This shows the system working end to end, not how accurate it is.</p>
 ${liveBlock(d)}
 </section>
 
-<section>
+<section id="phone">
 <h2>What farmers told us by phone</h2>
 <p class="what">Asked after the fact, on 20 Dec, about each morning of this week. Memory can be wrong, so these are kept apart from the live answers.</p>
 ${reportsBlock(d)}
 </section>
 
-<section>
+<section id="replay">
 <h2>Last winter, replayed</h2>
 <p class="what">Every night from 2 Dec 2025 to 1 Mar 2026: what the forecast said a day ahead, what each rule would have done, and what was reported at Fatehpur the next morning. The rules were frozen before this ran.</p>
 ${replayBlock(d)}
 </section>
 
-<section class="text">
+<section class="text" id="how">
 <h2>How Pala works</h2>
 <ul class="how">
 <li>Every afternoon, EventBridge Scheduler starts one Step Functions workflow per farmer.</li>
