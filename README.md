@@ -71,6 +71,14 @@ Over the night window of the 4 PM forecast (18:00–08:00 IST), in [`src/lib/rul
 
 Rule v0 (gaps 5 / 3 / 3 / 1) failed on the real frost of 15 Dec 2026, two days before the event, so v1 replaced it. v1 was fitted on the nine frost mornings we had, so those nights prove nothing about it. Its first two predictions were written down before the readings existed, and every score shows v0 and the plain “2 m low ≤ 2 °C” reading beside it. Last winter's replay, run after v1 was frozen, favours v0 on false alarms (above).
 
+## Tech stack
+
+- **Code:** Node.js 22 on AWS Lambda (arm64), AWS SDK v3, Powertools for AWS Lambda; 98 tests with Node's built-in test runner (`npm test`).
+- **Infrastructure:** one AWS SAM template, deployed to ap-south-1 (Mumbai).
+- **Messaging:** Telegram Bot API and WhatsApp Cloud API, behind one interface.
+- **Weather:** Open-Meteo, with MET Norway as fallback.
+- **Scoreboard:** plain HTML and JSON served by a Lambda function, no sign-in.
+
 ## Architecture
 
 ```mermaid
