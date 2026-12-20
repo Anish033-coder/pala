@@ -33,6 +33,7 @@ Copy these into the Winter Hacks form. Check every number against the scoreboard
 
 - **Me:** I chose the problem and the place, and made the scope calls: software only, Telegram when Meta locked WhatsApp, rule v1 frozen before any evaluation. I set up the AWS account and IAM user and ran every deploy, set up the Telegram bot and the WhatsApp attempt, tested each flow on my own phone, ran the pilot, called the farmer and made the video.
 - **Claude** (Anthropic): research, the replay's ground truth, most of the code and tests, and drafts of the docs.
+- **Amazon Polly** (AWS): the demo video's English narration (voice Kajal), the same voice as Pala's Hindi voice notes.
 - **ChatGPT and Codex** (OpenAI): independent read-only review of the plan, code and claims; caught the stale-token bug and a wrong replay date.
 
 ## Public APIs and data (credited)
