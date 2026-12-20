@@ -1,10 +1,6 @@
-# Submission draft: Pala (पाला)
+# Pala (पाला) — Winter Hacks 2026
 
-Copy these into the Winter Hacks form. Check every number against the scoreboard before submitting. Numbers below are as of 20 Dec, 13:00 IST; a second live night starts this evening.
-
-## Name and one line
-
-**Pala (पाला): a frost alert for mustard farmers that grades itself every morning.**
+I submitted Pala on 20 December 2026. These notes cover the first live night and the evidence available at submission.
 
 ## Links
 
@@ -31,11 +27,11 @@ Copy these into the Winter Hacks form. Check every number against the scoreboard
 
 **What's next.** Learn each field's own gap from its morning answers (rule v2), move farmers to WhatsApp once Meta's review clears, and run a full season with farmers outside my family.
 
-## Who did what (solo entry; the rules require listing every AI tool)
+## My role
 
-- **Me:** I chose the problem and the place, and made the scope calls: software only, Telegram when Meta locked WhatsApp, rule v1 frozen before any evaluation. I set up the AWS account and IAM user and ran every deploy, set up the Telegram bot and the WhatsApp attempt, tested each flow on my own phone, ran the pilot, called the farmer and made the video.
+I entered solo. I chose the problem, configured AWS and Telegram, deployed the service, tested it on my phone, ran the pilot and called the farmer. I recorded the field and app footage for the demo.
 
-I used Claude Code, ChatGPT and Codex as AI development assistants. Amazon Polly was used for narration and Hindi voice guidance.
+I used Claude Code and Codex as AI development assistants. Amazon Polly was used for narration and Hindi voice guidance.
 
 ## Public APIs and data (credited)
 

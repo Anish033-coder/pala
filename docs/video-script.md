@@ -1,6 +1,8 @@
-# Video script, as submitted (2:26; the limit is 3:00)
+# Pala demo script
 
-Submitted video: https://youtu.be/UnRRSqAi3SE. Narration: Amazon Polly, voice Kajal (neural). The final edit added a title card and summary cards to the earlier cuts. Every number on screen comes from the scoreboard or `data/`. Times are approximate.
+[Watch my submitted video](https://youtu.be/UnRRSqAi3SE) (2:26). The timings below are approximate.
+
+I used Claude Code and Codex as AI development assistants. Amazon Polly was used for narration and Hindi voice guidance.
 
 | Time | On screen | Said |
 | --- | --- | --- |
