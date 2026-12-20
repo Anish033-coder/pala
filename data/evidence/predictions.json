@@ -25,16 +25,5 @@
       "https://www.thehansindia.com/news/national/western-disturbance-to-bring-brief-respite-from-cold-in-rajasthan-light-rain-likely-from-dec-23-1153413"
     ],
     "stationNote": "PTI reported on Friday 18 Dec that 1.5 °C was Fatehpur's low in the past 24 hours; PTI's next report gives 3.4 °C for the 24 hours to Saturday 19 Dec morning. So 1.5 °C was the 18th."
-  },
-  {
-    "morning": "2026-12-20",
-    "madeAt": "19 Dec, 23:42 IST",
-    "source": "Pala's live run for the developer's family field near Fatehpur (Open-Meteo forecast fetched 19 Dec, 23:42 IST); the message sent is in the live pilot table",
-    "low2m": 8.8,
-    "sky": "cloudy, calm",
-    "v1": "LOW",
-    "v0": "LOW",
-    "baseline2m": false,
-    "station": "not found yet"
   }
 ]

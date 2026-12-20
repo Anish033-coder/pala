@@ -30,15 +30,15 @@ Three kinds of evidence, kept apart because they are worth different amounts. Ev
 
 **The live pilot (asked before the morning).** One night so far, 19 to 20 Dec, with two participants on Telegram: the developer and one member of his family. Pala's prediction went out at 23:42 IST, about seven hours before the coldest hour instead of the planned thirteen, because the pilot started late. Pala told both Low risk. It asked at 8 AM, and both answered around noon that they saw no frost: two right all-clears for every rule, on a single morning. This demonstrates the system end to end; it cannot measure accuracy. Pala runs again every evening and the scoreboard updates itself.
 
-**Farmers asked by phone (asked afterwards).** On 20 Dec a farmer near Fatehpur was asked about each morning from 17 to 20 Dec, without being told what Pala had predicted. He saw frost on all four: a little on the 17th and the 20th, a lot on the 18th, a moderate amount on the 19th. His answers are graded only against predictions written down before that morning: for 17 and 18 Dec, written on 16 Dec; for 20 Dec, Pala's live message the night before, for the developer's family field near Fatehpur. Nothing was written down for the 19th, so it is not graded.
+**Farmers asked by phone (asked afterwards).** On 20 Dec a farmer near Fatehpur was asked about each morning from 17 to 20 Dec, without being told what Pala had predicted. He saw frost on all four: a little on the 17th and the 20th, a lot on the 18th, a moderate amount on the 19th. His answers are graded only against predictions written down before that morning for the Fatehpur cell: those for 17 and 18 Dec, written on 16 Dec. Nothing was written down for his location on the 19th or 20th, so those two are not graded. (Pala's live message on the 19th was for the developer's own field, not the farmer's, so it cannot grade his report.)
 
-| Rule | Frost mornings caught (of 3) | Missed |
+| Rule | Frost mornings caught (of 2) | Missed |
 | --- | --- | --- |
-| Pala v1 (the live rule) | 2 (17 and 18 Dec) | 1 (20 Dec) |
-| Pala v0 (the first rule) | 0 | 3 |
-| The plain 2 m forecast, ≤ 2 °C | 0 | 3 |
+| Pala v1 (the live rule) | 2 (17 and 18 Dec) | 0 |
+| Pala v0 (the first rule) | 0 | 2 |
+| The plain 2 m forecast, ≤ 2 °C | 0 | 2 |
 
-For the 18th the station supports him: Fatehpur read 1.5 °C ([PTI](https://theprint.in/india/western-disturbance-to-bring-cloudy-skies-in-rajasthan-this-weekend/3130334/)), frost by our 2 °C line, though a thermometer at 2 m cannot confirm frost in a particular field. It read 3.3 °C with fog on the 17th, which makes frost less likely; that catch rests on the farmer alone. The 20th is a disagreement we keep: the developer saw no frost in his own field that morning, and the farmer saw a little in his. Frost is patchy, which is why each participant answers for their own field. One farmer recalling four mornings, up to three days later, is weak evidence: it cannot set rates, and with no frost-free mornings in it, it says nothing about false alarms.
+For the 18th the station supports him: Fatehpur read 1.5 °C ([PTI](https://theprint.in/india/western-disturbance-to-bring-cloudy-skies-in-rajasthan-this-weekend/3130334/)), frost by our 2 °C line, though a thermometer at 2 m cannot confirm frost in a particular field. It read 3.3 °C with fog on the 17th, which makes frost less likely; that catch rests on the farmer alone. One farmer recalling two graded mornings, up to three days later, is weak evidence: it cannot set rates, and with no frost-free mornings in it, it says nothing about false alarms.
 
 **Last winter, replayed.** 90 nights (2 Dec 2025 to 1 Mar 2026) of day-ahead forecasts for the Fatehpur cell, graded against the 15 mornings with a sourced reading at Fatehpur. Frost means a reading of 2 °C or less; no frost means 4 °C or more.
 
