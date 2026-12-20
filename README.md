@@ -15,7 +15,7 @@ Built for **Winter Hacks** (WeMakeDevs × AWS Builder Center), 17–20 Dec 2026.
 
 ## Why
 
-My family grows mustard near Fatehpur, in Sikar, often the coldest place in Rajasthan. Weather apps forecast the air two metres up. Frost forms on the leaf. On clear, calm winter nights the field gets much colder than the forecast says:
+My family grows mustard, and a few frost nights each winter decide how much of it survives. Weather apps forecast the air two metres up. Frost forms on the leaf. On clear, calm winter nights the field gets much colder than the forecast says:
 
 | Morning | 2 m forecast, morning low | Reported low at Fatehpur (Sikar) |
 | --- | --- | --- |

@@ -4,7 +4,7 @@ Judges see this video and the repo. Each beat answers one judging question: who 
 
 | Time | On screen | Said | Answers |
 | --- | --- | --- | --- |
-| 0:00–0:12 | The family's mustard field at dawn; Anish on camera | “This is my family's mustard field near Fatehpur. A few frost nights each winter decide how much of it survives.” | Who it's for |
+| 0:00–0:12 | The family's mustard field at dawn; Anish on camera | “This is my family's mustard field. A few frost nights each winter decide how much of it survives.” | Who it's for |
 | 0:12–0:35 | A phone weather app; then the scoreboard's thermometer strip; then the replay row for 28 Dec 2025 | “Weather apps forecast the air two metres up. Frost forms on the leaf, and on a clear, calm night the leaf gets much colder. On 28 December last winter, Fatehpur's official low was 2.1 degrees, above freezing, and still the dew froze on the fields.” | Why it matters |
 | 0:35–1:05 | **REPLAY** of the 15 Dec frost night, labelled on screen: the alert arriving on the phone, the tap, the Step Functions graph moving past “wait for the tap”, the Hindi voice note playing (English subtitles) | “This is a replay of the night of 14 December, when Fatehpur fell below zero: the same code, run on archived forecast data. The workflow waits, for hours if it has to, until the farmer taps. Then a Hindi voice note with IMD's advice.” | What it does |
 | 1:05–1:25 | The real 23:42 message from Saturday night; the 8 AM question and your answer; the two live rows on the scoreboard | “Our live pilot started late, on Saturday night, with me and one member of my family on Telegram, because Meta put our new WhatsApp account under review. Pala said low risk. At eight it asked whether there was frost. Neither of us saw any.” | Does it run |
