@@ -1,0 +1,40 @@
+# Submission draft: Pala (पाला)
+
+Copy these into the Winter Hacks form. Check every number against the scoreboard before submitting; the live and phone-report numbers will change on 20 Dec.
+
+## Name and one line
+
+**Pala (पाला): a frost alert for mustard farmers that grades itself every morning.**
+
+## Links
+
+- Repo: https://github.com/Anish033-coder/pala
+- Scoreboard (public, no sign-in): https://zadz2nn4jk.execute-api.ap-south-1.amazonaws.com/
+- Video: (YouTube link; check it plays while signed out)
+
+## Write-up
+
+**The problem.** In Rajasthan's Shekhawati, a few frost nights each winter decide how much of a mustard crop survives. A light evening irrigation protects it, but only if the farmer knows that night. Weather apps forecast the air two metres above the ground; frost forms on the leaf, which on a clear, calm night gets several degrees colder. On 15 Dec 2026 the evening forecast for Fatehpur said 7.7 °C and the morning reading was −0.4 °C, with dew frozen in the fields. The district units that used to turn forecasts into farm advice were shut down in March 2024.
+
+**What Pala does.** At 5 PM it sends each farmer one message in Hindi, on Telegram or WhatsApp: tonight's frost risk for their field and IMD's advice. On a risky night the farmer taps "I'll irrigate" or "I can't", and gets a Hindi voice note. At 8 AM, every day, Pala asks "Did you see frost this morning?" and grades its own prediction on a public scoreboard: caught, missed, false alarm or right all-clear, side by side with the plain 2 m forecast. The frost rule is a few lines of code, not a model: leaf estimate = 2 m forecast low − a gap that depends on cloud and wind. Rule v1 was frozen on 16 Dec and has not changed since.
+
+**How it is built on AWS.** EventBridge Scheduler starts one Step Functions workflow per farmer each afternoon. A Lambda function saves the raw forecast to S3 before deciding, so there is a record of what Pala knew and when. The workflow sends the message and then pauses, for hours if needed, holding a task token in DynamoDB until the farmer taps; the tap arrives through API Gateway and resumes it. Amazon Polly speaks the advice in Hindi. At 8 AM the workflow asks the morning question and grades the night. Secrets Manager holds the bot tokens, a CloudWatch alarm fires if a night's workflow fails, and the whole stack is one SAM template in ap-south-1. Executions are named per farmer and night, so a retried trigger cannot message anyone twice; an old button can never close a newer question; webhooks are verified and de-duplicated.
+
+**What the evidence shows, honestly.**
+- *Live pilot:* it started late, on the night of 19 Dec, with two participants on Telegram, me and one member of my family, because Meta put our new WhatsApp business account under review (error 131031). It shows the loop working end to end; it cannot measure accuracy. [Add the 20 Dec result.]
+- *Farmers asked by phone:* on 20 Dec, farmers near Fatehpur were asked about the mornings of 17 to 20 Dec, graded only against predictions written down before each morning. [Add counts: reports, farmers, distinct mornings.]
+- *Last winter, replayed:* 90 nights of day-ahead forecasts against the 15 mornings with a sourced reading at Fatehpur (news agencies and IMD bulletins, each linked). The plain 2 m forecast flagged none of the 3 frost mornings; both leaf rules caught all 3. Our live rule, v1, also raised 3 false alarms on the 5 frost-free mornings, where the earlier v0 raised none (6 of 30 against 0 when IMD's weaker national floors are added), so the extra caution in v1 is not yet earned. A handful of mornings cannot establish accuracy, and the scoreboard says so.
+
+**What was hard.** Meta locked the WhatsApp account mid-event, so I added a Telegram channel behind the same messaging interface; the workflow did not change. Ground truth is patchy: newspapers report Fatehpur mostly on cold days. I added frost-free mornings from IMD's national bulletins, then found that Fatehpur is sometimes missing from IMD's list, so those are scored separately; every source is in a CSV. An independent review caught a real bug: buttons from old test runs could have answered a live question. Fixed and tested before the pilot started.
+
+**What's next.** Learn each field's own gap from its morning answers (rule v2), move farmers to WhatsApp once Meta's review clears, and run a full season with farmers outside my family.
+
+## AI tools used (the rules require listing every one)
+
+- **Claude** (Anthropic): research, the replay's ground truth, most of the code and tests, and drafts of the docs.
+- **ChatGPT and Codex** (OpenAI): independent read-only review of the plan, code and claims; caught the stale-token bug and a wrong replay date.
+- I made the decisions, reviewed the work, deployed it, ran the pilot and called the farmers.
+
+## Public APIs and data (credited)
+
+Open-Meteo and MET Norway (weather, CC BY 4.0); Telegram Bot API; WhatsApp Cloud API (Meta); IMD bulletins and news agency reports for last winter's readings; IMD's advice and the Kisan Call Centre number in the messages.

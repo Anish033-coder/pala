@@ -1,8 +1,17 @@
 # Pala (पाला) — a frost alert for mustard farmers that keeps score
 
-**Pala** sends a mustard farmer in Rajasthan one WhatsApp message at 5 PM, in Hindi, when tonight's frost risk is worth a light evening irrigation. At 8 AM it asks **“आज सुबह खेत में पाला दिखा?”** (Did you see frost in the field this morning?) and grades itself on a public scoreboard.
+**Pala** sends a mustard farmer in Rajasthan one message at 5 PM, in Hindi, on Telegram or WhatsApp, when tonight's frost risk is worth a light evening irrigation. At 8 AM it asks **“आज सुबह खेत में पाला दिखा?”** (Did you see frost in the field this morning?) and grades itself on a public scoreboard.
 
-Built for **Winter Hacks** (WeMakeDevs × AWS Builder Center), 17–20 Dec 2026. The pilot runs during the event with four farmers in Rajasthan who agreed to take part.
+Built for **Winter Hacks** (WeMakeDevs × AWS Builder Center), 17–20 Dec 2026. A late pilot started on the night of 19 Dec with two participants, the developer and one member of his family; it shows the whole loop running, not how accurate the rule is. Public scoreboard: https://zadz2nn4jk.execute-api.ap-south-1.amazonaws.com/
+
+## Two minutes for judges
+
+- **See it run:** the [public scoreboard](https://zadz2nn4jk.execute-api.ap-south-1.amazonaws.com/): tonight's risk, every live night, last winter's replay.
+- **The workflow:** [`statemachine/night.asl.json`](statemachine/night.asl.json), one Standard execution per farmer-night that pauses on a task token until the farmer taps.
+- **The rule:** [`src/lib/rule.mjs`](src/lib/rule.mjs), frozen as v1 on 16 Dec.
+- **No stale answers:** `takeTokenFor` in [`src/lib/store.mjs`](src/lib/store.mjs) and the answer guard in [`src/handlers/inbound.mjs`](src/handlers/inbound.mjs).
+- **The evidence:** [`data/replay-b/ground-truth.csv`](data/replay-b/ground-truth.csv), every reading with its source, graded by [`scripts/replay.mjs`](scripts/replay.mjs).
+- **Tests:** `npm test` runs 88 tests with no AWS account; CI also runs cfn-lint and `sam build` on every push.
 
 ## Why
 
@@ -14,6 +23,26 @@ Weather apps forecast the air two metres up. Frost forms on the leaf. On clear, 
 | 15 Dec 2026 | 7.7 °C (issued the evening before) | −0.4 °C, dew froze in the fields |
 
 The 199 District Agromet Units that turned forecasts into farm advice were discontinued on 1 Mar 2024. Pala turns tonight's forecast into one yes-or-no for each field, at the hour a farmer can still act, and then checks itself the next morning. Sources: [docs/research.md](docs/research.md).
+
+## What the evidence says so far
+
+Three kinds of evidence, kept apart because they are worth different amounts. Every number here is on the [scoreboard](https://zadz2nn4jk.execute-api.ap-south-1.amazonaws.com/) or in [`data/`](data).
+
+**The live pilot (asked before the morning).** One night so far, 19 to 20 Dec, with two participants on Telegram: the developer and one member of his family. Pala's prediction went out at 23:42 IST, about seven hours before the coldest hour instead of the planned thirteen, because the pilot started late. Their 8 AM answers grade it. This demonstrates the system end to end; it cannot measure accuracy.
+
+**Farmers asked by phone (asked afterwards).** On 20 Dec, farmers near Fatehpur are asked about each morning from 17 to 20 Dec. Their answers are graded only against predictions written down before that morning: two exist, for 17 and 18 Dec, written on 16 Dec. The station read 3.3 °C with fog on the 17th, between our frost lines, so the station alone cannot settle it; a 1.5 °C reading reported on the 19th is not clearly dated.
+
+**Last winter, replayed.** 90 nights (2 Dec 2025 to 1 Mar 2026) of day-ahead forecasts for the Fatehpur cell, graded against the 15 mornings with a sourced reading at Fatehpur. Frost means a reading of 2 °C or less; no frost means 4 °C or more.
+
+| Rule | Frost mornings caught (of 3) | False alarms (of 5 frost-free mornings) |
+| --- | --- | --- |
+| Pala v1 (the live rule) | 3 | 3 |
+| Pala v0 (the first rule) | 3 | 0 |
+| The plain 2 m forecast, ≤ 2 °C | 0 | 0 |
+
+The plain 2 m forecast flagged none of the frost mornings; both leaf rules caught all three, and also 28 Dec 2025, when dew froze on the fields although Fatehpur's official low was 2.1 °C. On these mornings v0 did better than v1: the same catches and no false alarms, where v1 raised three. Adding 25 frost-free mornings from IMD's national bulletins, which are weaker evidence (below), v1 raised 6 false alarms on 30 and v0 none. v1's extra caution rests on a single miss by v0 (15 Dec 2026). v1 stays frozen for the event and both are reported.
+
+Read the replay with its limits. v1 alerted on 40 of 90 nights, but 26 of those nights have no reading at Fatehpur, so 40 alerts says nothing about accuracy. Three frost mornings and five frost-free ones are far too few to estimate rates: 3 of 3 is consistent with anything from about 30 % to 100 %. A thermometer at 2 m is not a leaf, so some "false alarms" may have been real ground frost. News covers Fatehpur mostly on cold days. IMD's national bulletins add frost-free mornings, but Fatehpur is not always in IMD's list (its sub-zero readings of 11 and 12 Jan are missing from it), so those floors are scored separately. Every reading, its source and these limits: [`data/replay-b`](data/replay-b/README.md).
 
 ## How it works
 
@@ -32,7 +61,7 @@ Over the night window of the 4 PM forecast (18:00–08:00 IST), in [`src/lib/rul
 - `gap` = 8 °C if clear and calm, 6.5 °C if clear but breezy, 3 °C if calm but cloudy, 1 °C otherwise.
 - `leaf = low2m − gap` → **HIGH** if leaf ≤ 0 °C, **MEDIUM** if leaf ≤ 2 °C, else **LOW**.
 
-Rule v0 (gaps 5 / 3 / 3 / 1) failed on the real frost of 15 Dec 2026, two days before the event, so v1 replaced it. v1 was fitted on the nine frost mornings we had, so those nights prove nothing about it. Its first two predictions were written down before the readings existed, and every score shows v0 and the plain “2 m low ≤ 2 °C” reading beside it.
+Rule v0 (gaps 5 / 3 / 3 / 1) failed on the real frost of 15 Dec 2026, two days before the event, so v1 replaced it. v1 was fitted on the nine frost mornings we had, so those nights prove nothing about it. Its first two predictions were written down before the readings existed, and every score shows v0 and the plain “2 m low ≤ 2 °C” reading beside it. Last winter's replay, run after v1 was frozen, favours v0 on false alarms (above).
 
 ## Architecture
 
@@ -52,7 +81,7 @@ flowchart LR
     W8 --> ASK[Morning question + task token]
     ASK -. answer .-> GRADE[Grade]
   end
-  WA[WhatsApp Cloud API] <--> API[API Gateway]
+  MSG[Telegram Bot API<br/>WhatsApp Cloud API] <--> API[API Gateway]
   API --> IN[Lambda: inbound]
   IN -- SendTaskSuccess --> SF
   IN --> DB[(DynamoDB)]
@@ -60,6 +89,8 @@ flowchart LR
   DB --> BOARD[Lambda: scoreboard]
   BOARD --> API
 ```
+
+The same flow drawn for the video: [`docs/video/architecture.png`](docs/video/architecture.png).
 
 | AWS service | Its one job |
 | --- | --- |
@@ -69,17 +100,18 @@ flowchart LR
 | DynamoDB (on demand) | Farmers, nights, waiting task tokens (TTL), answers, webhook de-duplication |
 | S3 (private, versioned) | The raw 4 PM forecast for every grid cell |
 | Amazon Polly | The Hindi voice note (Kajal, neural) |
-| API Gateway (HTTP API) | The WhatsApp webhook and the public scoreboard |
-| Secrets Manager | The WhatsApp token and app secret, never in code |
-| CloudWatch + SNS | Structured logs (Powertools for AWS Lambda) and alarms that email us |
+| API Gateway (HTTP API) | The Telegram and WhatsApp webhooks and the public scoreboard |
+| Secrets Manager | The Telegram and WhatsApp tokens and secrets, never in code |
+| CloudWatch + SNS | Structured logs (Powertools for AWS Lambda) and an alarm when a night's workflow fails |
 
 ### Engineering decisions
 
 - **No double alerts.** Executions are named `<farmerId>-<date>`; Step Functions refuses a second start with the same name, so a retried trigger cannot message a farmer twice.
-- **No lost taps.** The task token is stored before the alert is sent. Webhooks can arrive twice, so each WhatsApp message id is claimed with a conditional put and duplicates are dropped. A reply that arrives after the wait has timed out is still stored and graded.
+- **No lost taps.** The task token is stored before the alert is sent. Webhooks can arrive twice, so each message id is claimed with a conditional put and duplicates are dropped. A reply that arrives after the wait has timed out is still stored and graded, once, and only on a night that actually sent that question.
+- **No stale answers.** A button on an old message can never close a newer question: an answer is taken only for the same night, and for a pressed button only if the question was asked no later than that message was sent. The token is removed with a conditional delete, so two taps cannot both win.
 - **Proof of no hindsight.** The raw forecast is written to a versioned S3 bucket before the rule runs.
-- **Webhook security.** Every POST is checked against Meta's `X-Hub-Signature-256` HMAC with a constant-time compare.
-- **Privacy.** Phone numbers live only in two DynamoDB items; they never reach logs or the public page. The page shows “Farmer A” unless the farmer agreed to be named, and a village, never coordinates.
+- **Webhook security.** Every WhatsApp POST is checked against Meta's `X-Hub-Signature-256` HMAC, and every Telegram POST against its secret-token header, both with constant-time compares.
+- **Privacy.** Phone numbers and chat ids live only in DynamoDB; they never reach logs or the public page. The page shows “Participant A” unless the person agreed to be named, and a village, never coordinates.
 - **Messaging behind an interface.** The workflow calls `sendButtons / sendText / sendTemplate / sendAudio`; the Meta adapter can be swapped for AWS End User Messaging Social.
 - **Deploys without keys.** GitHub Actions assumes a role through OIDC, limited to the `main` branch of this repo.
 
@@ -91,22 +123,23 @@ You need an AWS account (we use Mumbai, `ap-south-1`), Node.js 22, the AWS SAM C
 2. **Deploy.** Locally: `npm ci && sam build && sam deploy`. Or from GitHub: create the deploy role once with `aws cloudformation deploy --template-file infra/github-deploy-role.yaml --stack-name github-deploy-pala --capabilities CAPABILITY_NAMED_IAM --region ap-south-1`, then set the repository variable `AWS_DEPLOY_ROLE_ARN` to its `RoleArn` output; every push to `main` then deploys.
 3. **Connect WhatsApp.** In the Meta app: WhatsApp → Configuration (in apps made with the WhatsApp use case: Use cases → Customize → Configuration) → Callback URL = the stack's `WebhookUrl` output, Verify token = your `verifyToken`; subscribe to `messages`. Meta warns that some webhooks are not sent while an app is in Development mode. If farmers' replies don't arrive, switch the app to Live; App settings → Basic then needs the privacy and terms URLs ([PRIVACY.md](PRIVACY.md), [TERMS.md](TERMS.md)), the icon `docs/pala-icon-1024.png` and a category.
 3b. **Or connect Telegram.** Add `telegramToken` (from @BotFather) and `telegramWebhookSecret` (letters, digits, `_` or `-`) to the same secret, deploy, then run `node scripts/telegram-setup.mjs --url <TelegramWebhookUrl output>`; it prints the bot's link for farmers. Same flow, buttons, voice note and scoreboard; a Telegram farmer's address is `tg:<chat id>`. During the event Meta locked the new WhatsApp business account (error 131031, pending review), so the pilot also runs on Telegram.
-4. **Farmers join on WhatsApp.** A verified number sends any message to the test number, taps “हाँ, जुड़ना है” and shares the field's location pin. `node scripts/farmer.mjs list` shows who has joined, without phone numbers.
+4. **Farmers join.** On WhatsApp or Telegram, a farmer sends any message, taps “हाँ, जुड़ना है” and shares the field's location pin. `node scripts/farmer.mjs list` shows who has joined, without phone numbers. Before a live night, `node scripts/cleanup-stale.mjs --state-machine <StateMachineArn>` lists the participants and stops leftover test runs (a dry run unless you add `--apply`).
 5. **Run a night now** instead of waiting for 4 PM: the alert or status goes out at once and the morning question 3 minutes later.
    ```sh
    aws lambda invoke --function-name <StartNightFunctionName> --cli-binary-format raw-in-base64-out \
      --payload '{"mode":"test","minutesToMorning":3}' /dev/stdout
    ```
    A past night from the archive, labelled REPLAY on every message: `--payload '{"mode":"replay","replayDate":"2023-01-14"}'`.
-6. **Open the scoreboard** at the stack's `ScoreboardUrl` output.
+6. **Open the scoreboard** at the stack's `ScoreboardUrl` output. To show last winter's replay, this week's predictions and the phone reports on it: `node scripts/replay.mjs`, then `node scripts/publish-evidence.mjs --bucket <BucketName>`.
 
-`npm test` runs the 77 tests with no AWS account needed.
+`npm test` runs the 88 tests with no AWS account needed.
 
 ## Limits
 
+- The live pilot started late, on 19 Dec, with two participants: the developer and one member of his family. It shows the loop working; it does not measure accuracy.
+- Sending on WhatsApp is blocked while Meta reviews the new business account (error 131031). The pilot runs on Telegram, which far fewer farmers use.
 - One cold-spot station (ARS Fatehpur) and a handful of frost mornings; the scoreboard prints n beside every number.
-- The pilot runs on Meta's WhatsApp test number, which can message five verified phones.
-- News reports of minimum temperatures are patchy; a night without a reliable reading is marked unknown, never guessed.
+- News reports of minimum temperatures are patchy and favour cold days; a night without a reliable reading is marked unknown, never guessed.
 - Typed replies are matched against a few Hindi and Hinglish words; voice replies get the buttons again.
 
 ## Privacy
@@ -115,7 +148,9 @@ What Pala keeps about farmers, where, and how they delete it: [PRIVACY.md](PRIVA
 
 ## AI tools used
 
-Built with **Claude** (Anthropic), which researched the frost data, wrote most of the code and tests, and drafted the docs, working with Anish, who decided, reviewed, deployed and ran the pilot with the farmers.
+- **Claude** (Anthropic) researched the frost data and the replay's ground truth, wrote most of the code and tests, and drafted the docs.
+- **ChatGPT and Codex** (OpenAI) reviewed the plan, code and claims independently, read-only. They caught two real bugs: leftover test runs whose old buttons could have answered a live question, and a replay started for the wrong date.
+- **Anish** decided, reviewed, deployed, ran the pilot and called the farmers.
 
 ## Credits
 

@@ -3,7 +3,7 @@
 // one Step Functions execution per farmer, named <farmerId>-<date>. A name can
 // be used only once, so a retried trigger can never send a farmer two alerts.
 //
-// Other inputs (run by hand, see scripts/run-night.mjs):
+// Other inputs (run by hand with `aws lambda invoke`, see the README):
 //   { "mode": "prefetch" }                              15:00: fetch and cache only
 //   { "mode": "test", "minutesToMorning": 5 }           alert now, morning question 5 minutes later
 //   { "mode": "replay", "replayDate": "2023-01-14" }    a past night from the archive, labelled REPLAY

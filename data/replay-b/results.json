@@ -1,12 +1,311 @@
 {
-  "title": "Replay B: winter 2025–26 at Fatehpur",
-  "summary": "90 nights at the Fatehpur cell with day-ahead forecasts. Alerts: v1 40, v0 19, “2 m low ≤ 2 °C” 1. 4 mornings have a reported low; graded strictly (frost = reported low ≤ 0 °C, clear = ≥ 4 °C): v1 0 hits / 0 misses / 0 false alarms, v0 0 / 0 / 0, 2 m reading 0 / 0 / 0.",
-  "generatedAt": "2026-12-17T09:46:06.409Z",
+  "title": "Replay B: last winter (2025-26) at Fatehpur",
+  "summary": "90 nights at the Fatehpur cell with day-ahead forecasts. Alerts: v1 40, v0 19, the 2 m forecast 1. 15 mornings have a sourced reading at Fatehpur; 3 more helped set v1 and are scored apart. Frost = reading <= 2 °C (3 mornings), no frost = >= 4 °C (5 mornings): v1 3 caught, 0 missed, 3 false alarms; v0 3 caught, 0 missed, 0 false alarms; 2 m forecast 0 caught, 3 missed, 0 false alarms. Strictly (frost = <= 0 °C, 1 morning): v1 1 caught, 0 missed, 3 false alarms; v0 1 caught, 0 missed, 0 false alarms; 2 m 0 caught, 1 missed, 0 false alarms. Adding 25 frost-free mornings from IMD's national floors (weaker evidence): v1 6 false alarms on 30, v0 0.",
+  "generatedAt": "2026-12-19T18:57:07.070Z",
+  "rulesFrozen": {
+    "v0": "before 15 Dec 2026",
+    "v1": "16 Dec 2026"
+  },
   "forecastSource": "Open-Meteo Previous Runs API, _previous_day1 (what the model said 24 h earlier), grid 28.01406 N 74.96614 E, 327 m",
   "truthDefinitions": {
+    "groundFrost": "frost if the reported low is <= 2 °C, no frost if >= 4 °C, otherwise unknown",
     "strict": "frost if the reported low is <= 0 °C, no frost if >= 4 °C, otherwise unknown",
-    "groundFrost": "frost if <= 2 °C, no frost if >= 4 °C, otherwise unknown"
+    "frostSeen": "frost if the source saw ice or frozen dew on the fields (counts catches and misses only)",
+    "floor": "IMD's lowest minimum over the plains of India that day (or week). It can only say 'no frost' (>= 4 °C) and is weaker evidence, because Fatehpur is not always in IMD's list; scored separately"
   },
+  "alertCounts": {
+    "nights": 90,
+    "v1": 40,
+    "v0": 19,
+    "baseline2m": 1
+  },
+  "reported": {
+    "mornings": 40,
+    "readings": 15,
+    "floors": 25,
+    "frostSeen": 2,
+    "training": 3
+  },
+  "scores": {
+    "strict": {
+      "v1": {
+        "hit": 1,
+        "miss": 0,
+        "false_alarm": 3,
+        "correct_all_clear": 2,
+        "unknown": 81,
+        "graded": 6
+      },
+      "v0": {
+        "hit": 1,
+        "miss": 0,
+        "false_alarm": 0,
+        "correct_all_clear": 5,
+        "unknown": 81,
+        "graded": 6
+      },
+      "baseline2m": {
+        "hit": 0,
+        "miss": 1,
+        "false_alarm": 0,
+        "correct_all_clear": 5,
+        "unknown": 81,
+        "graded": 6
+      }
+    },
+    "groundFrost": {
+      "v1": {
+        "hit": 3,
+        "miss": 0,
+        "false_alarm": 3,
+        "correct_all_clear": 2,
+        "unknown": 79,
+        "graded": 8
+      },
+      "v0": {
+        "hit": 3,
+        "miss": 0,
+        "false_alarm": 0,
+        "correct_all_clear": 5,
+        "unknown": 79,
+        "graded": 8
+      },
+      "baseline2m": {
+        "hit": 0,
+        "miss": 3,
+        "false_alarm": 0,
+        "correct_all_clear": 5,
+        "unknown": 79,
+        "graded": 8
+      }
+    },
+    "frostSeen": {
+      "v1": {
+        "hit": 2,
+        "miss": 0,
+        "false_alarm": 0,
+        "correct_all_clear": 0,
+        "unknown": 85,
+        "graded": 2
+      },
+      "v0": {
+        "hit": 2,
+        "miss": 0,
+        "false_alarm": 0,
+        "correct_all_clear": 0,
+        "unknown": 85,
+        "graded": 2
+      },
+      "baseline2m": {
+        "hit": 0,
+        "miss": 2,
+        "false_alarm": 0,
+        "correct_all_clear": 0,
+        "unknown": 85,
+        "graded": 2
+      }
+    }
+  },
+  "scoresWithFloors": {
+    "strict": {
+      "v1": {
+        "hit": 1,
+        "miss": 0,
+        "false_alarm": 6,
+        "correct_all_clear": 24,
+        "unknown": 56,
+        "graded": 31
+      },
+      "v0": {
+        "hit": 1,
+        "miss": 0,
+        "false_alarm": 0,
+        "correct_all_clear": 30,
+        "unknown": 56,
+        "graded": 31
+      },
+      "baseline2m": {
+        "hit": 0,
+        "miss": 1,
+        "false_alarm": 0,
+        "correct_all_clear": 30,
+        "unknown": 56,
+        "graded": 31
+      }
+    },
+    "groundFrost": {
+      "v1": {
+        "hit": 3,
+        "miss": 0,
+        "false_alarm": 6,
+        "correct_all_clear": 24,
+        "unknown": 54,
+        "graded": 33
+      },
+      "v0": {
+        "hit": 3,
+        "miss": 0,
+        "false_alarm": 0,
+        "correct_all_clear": 30,
+        "unknown": 54,
+        "graded": 33
+      },
+      "baseline2m": {
+        "hit": 0,
+        "miss": 3,
+        "false_alarm": 0,
+        "correct_all_clear": 30,
+        "unknown": 54,
+        "graded": 33
+      }
+    },
+    "frostSeen": {
+      "v1": {
+        "hit": 2,
+        "miss": 0,
+        "false_alarm": 0,
+        "correct_all_clear": 0,
+        "unknown": 85,
+        "graded": 2
+      },
+      "v0": {
+        "hit": 2,
+        "miss": 0,
+        "false_alarm": 0,
+        "correct_all_clear": 0,
+        "unknown": 85,
+        "graded": 2
+      },
+      "baseline2m": {
+        "hit": 0,
+        "miss": 2,
+        "false_alarm": 0,
+        "correct_all_clear": 0,
+        "unknown": 85,
+        "graded": 2
+      }
+    }
+  },
+  "scoresWithTraining": {
+    "strict": {
+      "v1": {
+        "hit": 4,
+        "miss": 0,
+        "false_alarm": 3,
+        "correct_all_clear": 2,
+        "unknown": 81,
+        "graded": 9
+      },
+      "v0": {
+        "hit": 4,
+        "miss": 0,
+        "false_alarm": 0,
+        "correct_all_clear": 5,
+        "unknown": 81,
+        "graded": 9
+      },
+      "baseline2m": {
+        "hit": 1,
+        "miss": 3,
+        "false_alarm": 0,
+        "correct_all_clear": 5,
+        "unknown": 81,
+        "graded": 9
+      }
+    },
+    "groundFrost": {
+      "v1": {
+        "hit": 6,
+        "miss": 0,
+        "false_alarm": 3,
+        "correct_all_clear": 2,
+        "unknown": 79,
+        "graded": 11
+      },
+      "v0": {
+        "hit": 6,
+        "miss": 0,
+        "false_alarm": 0,
+        "correct_all_clear": 5,
+        "unknown": 79,
+        "graded": 11
+      },
+      "baseline2m": {
+        "hit": 1,
+        "miss": 5,
+        "false_alarm": 0,
+        "correct_all_clear": 5,
+        "unknown": 79,
+        "graded": 11
+      }
+    },
+    "frostSeen": {
+      "v1": {
+        "hit": 2,
+        "miss": 0,
+        "false_alarm": 0,
+        "correct_all_clear": 0,
+        "unknown": 88,
+        "graded": 2
+      },
+      "v0": {
+        "hit": 2,
+        "miss": 0,
+        "false_alarm": 0,
+        "correct_all_clear": 0,
+        "unknown": 88,
+        "graded": 2
+      },
+      "baseline2m": {
+        "hit": 0,
+        "miss": 2,
+        "false_alarm": 0,
+        "correct_all_clear": 0,
+        "unknown": 88,
+        "graded": 2
+      }
+    }
+  },
+  "alertFates": {
+    "v1": {
+      "alerts": 40,
+      "frost": 4,
+      "noFrost": 3,
+      "floor": 3,
+      "between": 4,
+      "setV1": 3,
+      "noReport": 23
+    },
+    "v0": {
+      "alerts": 19,
+      "frost": 4,
+      "noFrost": 0,
+      "floor": 0,
+      "between": 3,
+      "setV1": 3,
+      "noReport": 9
+    },
+    "baseline2m": {
+      "alerts": 1,
+      "frost": 0,
+      "noFrost": 0,
+      "floor": 0,
+      "between": 0,
+      "setV1": 1,
+      "noReport": 0
+    }
+  },
+  "limitations": [
+    "Few mornings: 3 frost mornings (reading at or below 2 °C) and 5 frost-free mornings (reading of 4 °C or more) outside the mornings used to set v1. Catching 3 of 3 is consistent with a true catch rate anywhere from about 30% to 100%.",
+    "A thermometer at 2 m is not a leaf. On clear, calm nights the ground can freeze while the station reads 4 °C, so some \"false alarms\" may have been real frost, and readings between 2 and 4 °C stay unknown.",
+    "News covers Fatehpur mostly on cold days, so frost-free mornings with a reading are rare.",
+    "IMD's daily and weekly bulletins give the lowest minimum over the plains of India. Fatehpur is not always in that list: its sub-zero readings of 11 and 12 Jan 2026 are missing from it. So these floors are weaker evidence, scored separately, and they cluster in February.",
+    "72 of 90 nights have no reading at Fatehpur, including 26 of v1's 40 alerts.",
+    "One place: the Fatehpur research station, a known cold spot, against a forecast grid cell about 10 km wide. A farmer's field may differ.",
+    "Some reports disagree on which morning a reading belongs to; those mornings are noted and left out unless both readings say the same thing.",
+    "Rule v1 was set on 16 Dec 2026 from nine frost mornings, three of them in this season (10-12 Jan 2026). Those three are scored apart.",
+    "Several readings were read only in search results, not on the source page; the CSV says which."
+  ],
   "nights": [
     {
       "morning": "2025-12-02",
@@ -17,7 +316,20 @@
       "v1Leaf": 2.6,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-03",
@@ -28,7 +340,20 @@
       "v1Leaf": -0.3,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-04",
@@ -39,7 +364,20 @@
       "v1Leaf": 3.8,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": 2.2
+      "observed": 2.2,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-05",
@@ -50,7 +388,20 @@
       "v1Leaf": -1.4,
       "v0": "MEDIUM",
       "baseline2m": false,
-      "observed": 1.9
+      "observed": 1.9,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": true,
+      "truth": {
+        "strict": null,
+        "groundFrost": "yes",
+        "frostSeen": "yes"
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": "yes",
+        "frostSeen": "yes"
+      }
     },
     {
       "morning": "2025-12-06",
@@ -61,7 +412,20 @@
       "v1Leaf": 5.3,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 2.3,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-07",
@@ -72,7 +436,20 @@
       "v1Leaf": 6.5,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-08",
@@ -83,7 +460,20 @@
       "v1Leaf": 7.3,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-09",
@@ -94,7 +484,20 @@
       "v1Leaf": 1.3,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-10",
@@ -105,7 +508,20 @@
       "v1Leaf": 0.9,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-11",
@@ -116,7 +532,20 @@
       "v1Leaf": 0.7,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-12",
@@ -127,7 +556,20 @@
       "v1Leaf": 1.8,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-13",
@@ -138,7 +580,20 @@
       "v1Leaf": 5.7,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-14",
@@ -149,7 +604,20 @@
       "v1Leaf": 7.2,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-15",
@@ -160,7 +628,20 @@
       "v1Leaf": 6.4,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": 4
+      "observed": 4,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-16",
@@ -171,7 +652,20 @@
       "v1Leaf": 1.7,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-17",
@@ -182,7 +676,20 @@
       "v1Leaf": 0.6,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": 3.8
+      "observed": 3.8,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-18",
@@ -193,7 +700,20 @@
       "v1Leaf": 0.5,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-19",
@@ -204,7 +724,20 @@
       "v1Leaf": 6,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-20",
@@ -215,7 +748,20 @@
       "v1Leaf": 0.9,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-21",
@@ -226,7 +772,20 @@
       "v1Leaf": 8.5,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-22",
@@ -237,7 +796,20 @@
       "v1Leaf": 10.6,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-23",
@@ -248,7 +820,20 @@
       "v1Leaf": 3,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-24",
@@ -259,7 +844,20 @@
       "v1Leaf": 0.4,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-25",
@@ -270,7 +868,20 @@
       "v1Leaf": -1.9,
       "v0": "MEDIUM",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-26",
@@ -281,7 +892,20 @@
       "v1Leaf": 4.3,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 4.2,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-27",
@@ -292,7 +916,20 @@
       "v1Leaf": 4.2,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-28",
@@ -303,7 +940,20 @@
       "v1Leaf": -2.3,
       "v0": "MEDIUM",
       "baseline2m": false,
-      "observed": null
+      "observed": 2.1,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": true,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": "yes"
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": "yes"
+      }
     },
     {
       "morning": "2025-12-29",
@@ -314,7 +964,20 @@
       "v1Leaf": 3.4,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-30",
@@ -325,7 +988,20 @@
       "v1Leaf": 4.3,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2025-12-31",
@@ -336,7 +1012,20 @@
       "v1Leaf": 1,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 4.2,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-01",
@@ -347,7 +1036,20 @@
       "v1Leaf": 9.6,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-02",
@@ -358,7 +1060,20 @@
       "v1Leaf": -0.1,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 4.5,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-03",
@@ -369,7 +1084,20 @@
       "v1Leaf": -1.4,
       "v0": "MEDIUM",
       "baseline2m": false,
-      "observed": null
+      "observed": 2.8,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-04",
@@ -380,7 +1108,20 @@
       "v1Leaf": -2.7,
       "v0": "MEDIUM",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-05",
@@ -391,7 +1132,20 @@
       "v1Leaf": -1.9,
       "v0": "MEDIUM",
       "baseline2m": false,
-      "observed": null
+      "observed": 1.1,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": "yes",
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": "yes",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-06",
@@ -402,7 +1156,20 @@
       "v1Leaf": 3.8,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-07",
@@ -413,7 +1180,20 @@
       "v1Leaf": -2.1,
       "v0": "MEDIUM",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-08",
@@ -424,7 +1204,20 @@
       "v1Leaf": -3.5,
       "v0": "HIGH",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-09",
@@ -435,7 +1228,20 @@
       "v1Leaf": -1.9,
       "v0": "MEDIUM",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-10",
@@ -446,7 +1252,20 @@
       "v1Leaf": -2.8,
       "v0": "MEDIUM",
       "baseline2m": false,
-      "observed": null
+      "observed": -3.4,
+      "observedKind": "reading",
+      "training": true,
+      "frostSeen": false,
+      "truth": {
+        "strict": "yes",
+        "groundFrost": "yes",
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "yes",
+        "groundFrost": "yes",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-11",
@@ -457,7 +1276,20 @@
       "v1Leaf": -4.7,
       "v0": "HIGH",
       "baseline2m": false,
-      "observed": null
+      "observed": -2,
+      "observedKind": "reading",
+      "training": true,
+      "frostSeen": false,
+      "truth": {
+        "strict": "yes",
+        "groundFrost": "yes",
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "yes",
+        "groundFrost": "yes",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-12",
@@ -468,7 +1300,20 @@
       "v1Leaf": -6,
       "v0": "HIGH",
       "baseline2m": true,
-      "observed": null
+      "observed": -0.4,
+      "observedKind": "reading",
+      "training": true,
+      "frostSeen": false,
+      "truth": {
+        "strict": "yes",
+        "groundFrost": "yes",
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "yes",
+        "groundFrost": "yes",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-13",
@@ -479,7 +1324,20 @@
       "v1Leaf": 2.8,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-14",
@@ -490,7 +1348,20 @@
       "v1Leaf": -3,
       "v0": "HIGH",
       "baseline2m": false,
-      "observed": null
+      "observed": 2.2,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-15",
@@ -501,7 +1372,20 @@
       "v1Leaf": -3.8,
       "v0": "HIGH",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-16",
@@ -512,7 +1396,20 @@
       "v1Leaf": 1.6,
       "v0": "MEDIUM",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-17",
@@ -523,7 +1420,20 @@
       "v1Leaf": 7.1,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-18",
@@ -534,7 +1444,20 @@
       "v1Leaf": 5.4,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-19",
@@ -545,7 +1468,20 @@
       "v1Leaf": 1.4,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 9.4,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-20",
@@ -556,7 +1492,20 @@
       "v1Leaf": -0.5,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-21",
@@ -567,7 +1516,20 @@
       "v1Leaf": 0.9,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 4.9,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-22",
@@ -578,7 +1540,20 @@
       "v1Leaf": 1.9,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-23",
@@ -589,7 +1564,20 @@
       "v1Leaf": 12.2,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-24",
@@ -600,7 +1588,20 @@
       "v1Leaf": 1.2,
       "v0": "MEDIUM",
       "baseline2m": false,
-      "observed": null
+      "observed": 2.3,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-25",
@@ -611,7 +1612,20 @@
       "v1Leaf": -0.2,
       "v0": "HIGH",
       "baseline2m": false,
-      "observed": null
+      "observed": -2.7,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": "yes",
+        "groundFrost": "yes",
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "yes",
+        "groundFrost": "yes",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-26",
@@ -622,7 +1636,20 @@
       "v1Leaf": -5.7,
       "v0": "HIGH",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-27",
@@ -633,7 +1660,20 @@
       "v1Leaf": 3.3,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-28",
@@ -644,7 +1684,20 @@
       "v1Leaf": 1.5,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-29",
@@ -655,7 +1708,20 @@
       "v1Leaf": -1.4,
       "v0": "MEDIUM",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-30",
@@ -666,7 +1732,20 @@
       "v1Leaf": 4.4,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-01-31",
@@ -677,7 +1756,20 @@
       "v1Leaf": -0.4,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-01",
@@ -688,7 +1780,20 @@
       "v1Leaf": 5,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-02",
@@ -699,7 +1804,20 @@
       "v1Leaf": 6.7,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 5.8,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-03",
@@ -710,7 +1828,20 @@
       "v1Leaf": 0.1,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-04",
@@ -721,7 +1852,20 @@
       "v1Leaf": -0.1,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 5.9,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-05",
@@ -732,7 +1876,20 @@
       "v1Leaf": 5,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 4.5,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-06",
@@ -743,7 +1900,20 @@
       "v1Leaf": 0.3,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 4.5,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-07",
@@ -754,7 +1924,20 @@
       "v1Leaf": 5.4,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 4.5,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-08",
@@ -765,7 +1948,20 @@
       "v1Leaf": 7.5,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 4.9,
+      "observedKind": "reading",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-09",
@@ -776,7 +1972,20 @@
       "v1Leaf": 7.3,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 4.5,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-10",
@@ -787,7 +1996,20 @@
       "v1Leaf": 4.9,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 4.5,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-11",
@@ -798,7 +2020,20 @@
       "v1Leaf": 4.5,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 6.2,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-12",
@@ -809,7 +2044,20 @@
       "v1Leaf": 2.7,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 6.9,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-13",
@@ -820,7 +2068,20 @@
       "v1Leaf": 7.7,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 6,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-14",
@@ -831,7 +2092,20 @@
       "v1Leaf": 6.9,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 6,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-15",
@@ -842,7 +2116,20 @@
       "v1Leaf": 2.7,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 6,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-16",
@@ -853,7 +2140,20 @@
       "v1Leaf": 5.1,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 6,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-17",
@@ -864,7 +2164,20 @@
       "v1Leaf": 7.4,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 6,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-18",
@@ -875,7 +2188,20 @@
       "v1Leaf": 15.3,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 6,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-19",
@@ -886,7 +2212,20 @@
       "v1Leaf": 3.5,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 8,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-20",
@@ -897,7 +2236,20 @@
       "v1Leaf": 4.7,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 8,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-21",
@@ -908,7 +2260,20 @@
       "v1Leaf": 3.9,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 8,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-22",
@@ -919,7 +2284,20 @@
       "v1Leaf": 3.5,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 8,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-23",
@@ -930,7 +2308,20 @@
       "v1Leaf": 5.7,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 9.6,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-24",
@@ -941,7 +2332,20 @@
       "v1Leaf": 5.8,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 8,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-25",
@@ -952,7 +2356,20 @@
       "v1Leaf": 6.3,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 9,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-26",
@@ -963,7 +2380,20 @@
       "v1Leaf": 5.7,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": 10,
+      "observedKind": "bound",
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": "no",
+        "groundFrost": "no",
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-27",
@@ -974,7 +2404,20 @@
       "v1Leaf": 6.5,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-02-28",
@@ -985,7 +2428,20 @@
       "v1Leaf": 14.2,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     },
     {
       "morning": "2026-03-01",
@@ -996,66 +2452,20 @@
       "v1Leaf": 6.6,
       "v0": "LOW",
       "baseline2m": false,
-      "observed": null
+      "observed": null,
+      "observedKind": null,
+      "training": false,
+      "frostSeen": false,
+      "truth": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      },
+      "truthWithFloors": {
+        "strict": null,
+        "groundFrost": null,
+        "frostSeen": null
+      }
     }
-  ],
-  "alertCounts": {
-    "nights": 90,
-    "v1": 40,
-    "v0": 19,
-    "baseline2m": 1
-  },
-  "scores": {
-    "v1": {
-      "hit": 0,
-      "miss": 0,
-      "false_alarm": 0,
-      "correct_all_clear": 1,
-      "unknown": 89,
-      "graded": 1
-    },
-    "v0": {
-      "hit": 0,
-      "miss": 0,
-      "false_alarm": 0,
-      "correct_all_clear": 1,
-      "unknown": 89,
-      "graded": 1
-    },
-    "baseline2m": {
-      "hit": 0,
-      "miss": 0,
-      "false_alarm": 0,
-      "correct_all_clear": 1,
-      "unknown": 89,
-      "graded": 1
-    }
-  },
-  "reported": 4,
-  "scoresGroundFrost": {
-    "v1": {
-      "hit": 1,
-      "miss": 0,
-      "false_alarm": 0,
-      "correct_all_clear": 1,
-      "unknown": 88,
-      "graded": 2
-    },
-    "v0": {
-      "hit": 1,
-      "miss": 0,
-      "false_alarm": 0,
-      "correct_all_clear": 1,
-      "unknown": 88,
-      "graded": 2
-    },
-    "baseline2m": {
-      "hit": 0,
-      "miss": 1,
-      "false_alarm": 0,
-      "correct_all_clear": 1,
-      "unknown": 88,
-      "graded": 2
-    }
-  }
+  ]
 }

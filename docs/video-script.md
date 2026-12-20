@@ -1,28 +1,35 @@
-# Video script, v1 (target 2:40, hard limit 3:00)
+# Video script, v2 (target 2:50, hard limit 3:00)
 
-Judges see only this video and the repo. Each beat answers one judging question: who it's for, what it does, where AWS fits, and whether it works.
+Judges see this video and the repo. Each beat answers one judging question: who it's for, why it matters, what it does, where AWS fits, and what the evidence really shows. Every number on screen comes from the scoreboard or `data/`.
 
-| Time | On screen | Said (draft) | Answers |
+| Time | On screen | Said | Answers |
 | --- | --- | --- | --- |
-| 0:00–0:12 | Our family's mustard field at dusk; Anish on camera; the family member who farms it, named only with consent | “This is my family's mustard field in ___. A few cold nights each winter decide how much of it survives.” | Who it's for |
-| 0:12–0:35 | A phone weather app, then frost on leaves, then the gap chart | “Weather apps forecast the air two metres up. Frost forms on the leaf. On 15 December the forecast for Fatehpur said 7.7 degrees. The thermometer read minus 0.4. Our first rule said no frost, so we changed it before the build began.” | Why this season |
-| 0:35–1:05 | **REPLAY** label on screen: the alert arriving on a phone, the voice note playing, the tap | “This is what Pala would have sent that evening at five.” | What it does |
-| 1:05–1:30 | This week, live: the 4 PM workflow in the console, the real 5 PM message on a farmer's phone, the 8 AM question and the answer, the scoreboard row | “This week it ran every day for four farmers, and every morning it asked whether it was right.” | Does it work |
-| 1:30–2:00 | Replay B counts, v1 beside v0 and the 2 m reading, n shown, misses included | “Here are the honest numbers.” | Does it work |
-| 2:00–2:25 | Architecture diagram, then console clips: Scheduler, Step Functions waiting on a farmer's tap, DynamoDB items, Polly | “Each AWS service has one job.” | Where AWS fits |
-| 2:25–2:40 | A farmer's own words (consented), Hindi with English subtitles, and the change they caused; close on the scoreboard URL | “Pala: a frost alert that keeps score.” | Impact |
+| 0:00–0:12 | The family's mustard field at dawn; Anish on camera | “This is my family's mustard field near ___. A few frost nights each winter decide how much of it survives.” | Who it's for |
+| 0:12–0:35 | A phone weather app; then the scoreboard's thermometer strip; then the replay row for 28 Dec 2025 | “Weather apps forecast the air two metres up. Frost forms on the leaf, and on a clear, calm night the leaf gets much colder. On 28 December last winter, Fatehpur's official low was 2.1 degrees, above freezing, and still the dew froze on the fields.” | Why it matters |
+| 0:35–1:05 | **REPLAY** of the 15 Dec frost night, labelled on screen: the alert arriving on the phone, the tap, the Step Functions graph moving past “wait for the tap”, the Hindi voice note playing (English subtitles) | “This is what Pala would have sent at five that evening. The workflow waits, for hours if it has to, until the farmer taps. Then a Hindi voice note with IMD's advice.” | What it does |
+| 1:05–1:30 | The real 23:42 message from Saturday night; the 8 AM question and the answer; the live row on the scoreboard | “Our live pilot started late, on Saturday night, with me and one member of my family on Telegram, because Meta put our new WhatsApp account under review. At eight in the morning Pala asked whether there was frost, and graded itself.” | Does it run |
+| 1:30–2:05 | The scoreboard: the three evidence sections; the bars showing where last winter's alerts went; the v1, v0 and 2 m rows | “Last winter, replayed: the two-metre forecast flagged none of the three frost mornings we could check. Both of our rules caught all three. On the five frost-free mornings, our newer rule raised three false alarms; the older one, none. That is far too few mornings to call either accurate, and the page says so.” | What the evidence shows |
+| 2:05–2:30 | Architecture diagram, then console clips: Scheduler, a Step Functions execution paused on the farmer, a night item in DynamoDB, the forecast file in S3, Polly | “Each AWS service has one job. Scheduler starts the night, Step Functions waits for the farmer, Lambda applies the rule, S3 keeps the forecast as proof of no hindsight, DynamoDB keeps every answer, Polly speaks Hindi.” | Where AWS fits |
+| 2:30–2:50 | A farmer's own words from the phone calls, only with consent, Hindi with English subtitles; close on the scoreboard URL | “Pala: a frost alert that grades itself every morning.” | Impact |
 
 ## Rules
 
-- Every number on screen comes from the scoreboard or the replay CSV. The 0:12 line is used only if the day-ahead archive confirms 7.7 °C; otherwise use the 15 Jan 2023 numbers with the caption “short-range model forecast”.
-- Real messages only, never mockups; every replay is labelled REPLAY on screen.
+- Every number on screen comes from the scoreboard or `data/`. The live result is shown as it came out, frost or not.
+- Real messages only, never mockups. Every replay is labelled REPLAY on screen and in the message itself.
 - English subtitles on every Hindi line.
-- No farmer's name, face, voice or number without their separate consent; no phone numbers anywhere.
+- No farmer's name, face, voice or number without their separate consent; no phone numbers or chat ids anywhere.
+- In the console, show night items and executions only: never farmer items, task tokens or Secrets Manager values. Crop anything that shows a token.
+- Say “late pilot” and “me and one member of my family”; never “farmers used it all week”.
 - Quiet room for the voice-over; one beat per take; cut tight.
 
-## Shot list for the family (10–20 s clips, phone held sideways)
+## Shot list (clips by 11:00 on 20 Dec, phone held sideways)
 
-1. Frost on mustard leaves, close up, on a frost morning, from 08:00 until the sun melts it.
-2. The field at dusk.
-3. The irrigation channel.
-4. The family member saying one sentence about the crop, only if they agree.
+1. **Phone screen, live:** the 23:42 message and the 8 AM question with your answer.
+2. **Phone and Mac together, replay:** start the replay of the 14 to 15 Dec night (`{"mode":"replay","replayDate":"2026-12-14","farmerIds":["f25d3a657"]}`); record the alert arriving, your tap, and the voice note. At the same time record the Mac: Step Functions, that execution's graph, moving past the wait.
+3. **Mac screen:** the scoreboard from top to bottom, slowly; the Scheduler schedule; the forecast file in S3.
+4. **Field at dawn,** frost on the leaves if there is any; 10 to 20 seconds.
+5. **You on camera,** one sentence, outdoors.
+6. **A farmer's words,** only if they agree to be recorded; otherwise their quote as text on screen, only if they agreed to that.
+7. **Before recording:** give the bot the Pala icon (`/setuserpic` in @BotFather, `docs/pala-icon-1024.png`).
+
+Ready-made frames in `docs/video/`: `architecture.png` (the AWS beat), `replay-label.png` (a transparent label to lay over the replay clip) and `end-card.png` (the last frame).

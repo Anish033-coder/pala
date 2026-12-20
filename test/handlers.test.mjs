@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
 import { inbound } from '../src/handlers/inbound.mjs';
 import { assessStep, statusStep, alertStep, afterTapStep, morningStep, gradeStep } from '../src/handlers/night.mjs';
 import { startNight } from '../src/handlers/startNight.mjs';
-import { renderHtml, buildScoreboard } from '../src/handlers/scoreboard.mjs';
+import { renderHtml, buildScoreboard, buildReports, currentNightDate } from '../src/handlers/scoreboard.mjs';
 import { WhatsAppError } from '../src/lib/whatsapp.mjs';
 import { fakeDeps, FakeMessenger } from './fakes.mjs';
 
@@ -275,24 +276,80 @@ test('the scoreboard shows labels, not names or phone numbers, unless the farmer
   await deps.store.updateNight('fA', 'NIGHT#2026-12-17', { morning: { answer: 'yes' }, answer: 'yes', outcome: 'hit' });
   const data = await buildScoreboard(deps);
   const html = renderHtml(data);
-  assert.match(html, /Farmer A/);
+  assert.match(html, /Participant A/);
   assert.doesNotMatch(html, /Ramesh/);
   assert.doesNotMatch(html, new RegExp(PHONE));
-  assert.equal(data.scores.v1.hit, 1);
-  assert.equal(data.scores.v0.miss, 1);
+  assert.equal(data.live.scores.v1.hit, 1);
+  assert.equal(data.live.scores.v0.miss, 1);
+  assert.equal(data.live.distinctMornings, 1);
 });
 
 test('the scoreboard escapes HTML in stored text', () => {
-  const html = renderHtml({
-    generatedAt: '2026-12-17T12:00:00Z', today: '2026-12-17', farmers: 1,
-    rule: { version: 'v1', gaps: { v1: { clearCalm: 8 } }, gitSha: 'abcdef0' },
-    scores: { v1: zero(), v0: zero(), baseline2m: zero() },
-    nights: [{ date: '2026-12-17', farmer: 'Farmer A', village: '<script>x</script>', messages: [] }],
-    replay: null,
-  });
+  const html = renderHtml(sampleBoard({ live: { ...sampleBoard().live, nights: [{ date: '2026-12-17', who: '<script>x</script>', messages: [{ kind: 'alert', at: '2026-12-17T11:30:00Z', hi: '<img src=x onerror=alert(1)>', en: 'x', via: 'session' }] }] } }));
   assert.doesNotMatch(html, /<script>x/);
+  assert.doesNotMatch(html, /<img src=x/);
   assert.match(html, /&lt;script&gt;/);
 });
+
+test('the current night: before 4 PM IST it is last night, from 4 PM it is tonight', () => {
+  assert.equal(currentNightDate(Date.UTC(2026, 11, 19, 19, 0)), '2026-12-19'); // 00:30 IST on the 20th
+  assert.equal(currentNightDate(Date.UTC(2026, 11, 20, 9, 0)), '2026-12-19'); // 14:30 IST
+  assert.equal(currentNightDate(Date.UTC(2026, 11, 20, 11, 0)), '2026-12-20'); // 16:30 IST
+});
+
+test('phone reports are graded only against a prediction written before that morning; words only with permission', () => {
+  const predictions = [{ morning: '2026-12-17', v1: 'MEDIUM', v0: 'LOW', baseline2m: false }];
+  const r = buildReports(
+    [
+      { farmer: 'Farmer 1', morning: '2026-12-17', answer: 'नहीं', words: 'कोहरा था', wordsOk: true },
+      { farmer: 'Farmer 2', morning: '2026-12-17', answer: 'yes', words: 'secret', wordsOk: false },
+      { farmer: 'Farmer 1', morning: '2026-12-19', answer: 'yes' },
+    ],
+    predictions,
+  );
+  assert.equal(r.gradedReports, 2);
+  assert.equal(r.gradedMornings, 1);
+  assert.equal(r.mornings, 2);
+  assert.equal(r.scores.v1.false_alarm, 1);
+  assert.equal(r.scores.v1.hit, 1);
+  assert.equal(r.scores.v0.miss, 1);
+  assert.equal(r.scores.v1.unknown, 1); // 19 Dec had no prediction
+  assert.equal(r.reports[0].words, 'कोहरा था');
+  assert.equal(r.reports[1].words, null);
+});
+
+test('the replay section shows where alerts went and says plainly that alert counts are not accuracy', () => {
+  const replay = JSON.parse(readFileSync(new URL('../data/replay-b/results.json', import.meta.url), 'utf8'));
+  const html = renderHtml(sampleBoard({ replay }));
+  assert.match(html, /says nothing about accuracy/);
+  assert.match(html, /weaker evidence/);
+  assert.match(html, /seg-frost/);
+  assert.match(html, /What this replay cannot tell you/);
+});
+
+test('a name in a message body is replaced by the label unless the participant agreed to be named', async () => {
+  const deps = fakeDeps();
+  deps.store.addFarmer({ ...FIELD, name: 'Ramesh', consentMedia: false });
+  await assessStep(STATE, deps);
+  await deps.store.logMessage('fA', 'NIGHT#2026-12-17', { kind: 'status', at: '2026-12-17T11:30:00Z', hi: 'Ramesh जी, आज रात पाला नहीं', en: 'Ramesh, no frost tonight', via: 'session' });
+  const html = renderHtml(await buildScoreboard(deps));
+  assert.doesNotMatch(html, /Ramesh/);
+  assert.match(html, /Participant A जी/);
+});
+
+function sampleBoard(over = {}) {
+  return {
+    generatedAt: '2026-12-19T19:00:00Z', today: '2026-12-20', nightDate: '2026-12-19',
+    rule: { version: 'v1', gaps: { v1: { clearCalm: 8 } }, gitSha: 'abcdef0' },
+    pilot: { participants: 2 },
+    tonight: [],
+    live: { nights: [], scores: { v1: zero(), v0: zero(), baseline2m: zero() }, participantMornings: 0, answered: 0, distinctMornings: 0 },
+    reports: null,
+    predictions: [],
+    replay: null,
+    ...over,
+  };
+}
 
 function zero() {
   return { hit: 0, miss: 0, false_alarm: 0, correct_all_clear: 0, unknown: 0, graded: 0 };

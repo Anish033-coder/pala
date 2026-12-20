@@ -1,0 +1,24 @@
+[
+  {
+    "morning": "2026-12-17",
+    "madeAt": "16 Dec, 16:50 IST",
+    "source": "MET Norway forecast for the Fatehpur cell, written down in docs/research.md before the morning",
+    "low2m": 8.5,
+    "sky": "clear, calm",
+    "v1": "MEDIUM",
+    "v0": "LOW",
+    "baseline2m": false,
+    "station": "3.3 °C, with fog (PTI, 17 Dec)"
+  },
+  {
+    "morning": "2026-12-18",
+    "madeAt": "16 Dec, 16:50 IST",
+    "source": "MET Norway forecast for the Fatehpur cell, written down in docs/research.md before the morning",
+    "low2m": 8.3,
+    "sky": "clear, calm",
+    "v1": "MEDIUM",
+    "v0": "LOW",
+    "baseline2m": false,
+    "station": "1.5 °C reported on 19 Dec; unclear whether for the 18th or the 19th (IANS)"
+  }
+]
