@@ -121,7 +121,7 @@ The same flow drawn for the video: [`docs/video/architecture.png`](docs/video/ar
 - **Webhook security.** Every WhatsApp POST is checked against Meta's `X-Hub-Signature-256` HMAC, and every Telegram POST against its secret-token header, both with constant-time compares.
 - **Privacy.** Phone numbers and chat ids live only in DynamoDB; they never reach logs or the public page. The page shows “Participant A” unless the person agreed to be named, and a village, never coordinates.
 - **Messaging behind an interface.** The workflow calls `sendButtons / sendText / sendTemplate / sendAudio`; the Meta adapter can be swapped for AWS End User Messaging Social.
-- **Deploys without keys.** GitHub Actions assumes a role through OIDC, limited to the `main` branch of this repo.
+- **Deploys.** Anish deploys with `sam deploy` from his Mac, as an IAM user (root keys switched off). A GitHub Actions workflow can deploy through OIDC instead, with no stored keys and limited to `main` (`infra/github-deploy-role.yaml`); it stays off until the repository variable `AWS_DEPLOY_ROLE_ARN` is set, so its runs show as skipped.
 
 ## Run it
 
