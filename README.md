@@ -6,6 +6,7 @@ Built for **Winter Hacks** (WeMakeDevs × AWS Builder Center), 17–20 Dec 2026.
 
 ## Two minutes for judges
 
+- **Watch it:** the [2:26 demo video](https://youtu.be/UnRRSqAi3SE).
 - **See it run:** the [public scoreboard](https://zadz2nn4jk.execute-api.ap-south-1.amazonaws.com/): tonight's risk, every live night, last winter's replay.
 - **The workflow:** [`statemachine/night.asl.json`](statemachine/night.asl.json), one Standard execution per farmer-night that pauses on a task token until the farmer taps.
 - **The rule:** [`src/lib/rule.mjs`](src/lib/rule.mjs), frozen as v1 on 16 Dec.
@@ -166,9 +167,10 @@ What Pala keeps about farmers, where, and how they delete it: [PRIVACY.md](PRIVA
 
 A solo entry. Every AI tool used is listed, as the rules require.
 
-- **Anish Kumawat** chose the problem and the place, and made the scope calls: software only, Telegram when Meta locked WhatsApp, rule v1 frozen before any evaluation. He set up the AWS account and IAM user and ran every deploy, set up the Telegram bot and the WhatsApp attempt, tested each flow on his own phone, ran the pilot, called the farmer, and made and narrated the video.
-- **Claude** (Anthropic) researched the frost data and the replay's ground truth, wrote most of the code and tests, drafted the docs, and edited the demo video (cuts, captions and subtitles).
-- **ChatGPT and Codex** (OpenAI) reviewed the plan, code and claims independently, read-only. They caught two real bugs: leftover test runs whose old buttons could have answered a live question, and a replay started for the wrong date.
+- **Anish Kumawat** chose the problem and the place, and made the scope calls: software only, Telegram when Meta locked WhatsApp, rule v1 frozen before any evaluation. He set up the AWS account and IAM user and ran every deploy, set up the Telegram bot and the WhatsApp attempt, tested each flow on his own phone, ran the pilot, called the farmer and made the video.
+- **Claude** (Anthropic) researched the frost data and the replay's ground truth, wrote most of the code and tests, drafted the docs, and made the first cuts of the demo video.
+- **Amazon Polly** (AWS) reads the demo video's English narration, in the same voice (Kajal) that reads Pala's Hindi voice notes.
+- **ChatGPT and Codex** (OpenAI) reviewed the plan, code and claims independently, read-only. They caught two real bugs: leftover test runs whose old buttons could have answered a live question, and a replay started for the wrong date. They also helped make the final edit of the demo video.
 
 ## Credits
 

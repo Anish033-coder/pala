@@ -10,7 +10,7 @@ Copy these into the Winter Hacks form. Check every number against the scoreboard
 
 - Repo: https://github.com/Anish033-coder/pala
 - Scoreboard (public, no sign-in): https://zadz2nn4jk.execute-api.ap-south-1.amazonaws.com/
-- Video: (YouTube link; check it plays while signed out)
+- Video: https://youtu.be/UnRRSqAi3SE
 
 ## Write-up
 
@@ -33,9 +33,10 @@ Copy these into the Winter Hacks form. Check every number against the scoreboard
 
 ## Who did what (solo entry; the rules require listing every AI tool)
 
-- **Me:** I chose the problem and the place, and made the scope calls: software only, Telegram when Meta locked WhatsApp, rule v1 frozen before any evaluation. I set up the AWS account and IAM user and ran every deploy, set up the Telegram bot and the WhatsApp attempt, tested each flow on my own phone, ran the pilot, called the farmer, and made and narrated the video.
-- **Claude** (Anthropic): research, the replay's ground truth, most of the code and tests, drafts of the docs, and the edit of the demo video (cuts, captions and subtitles).
-- **ChatGPT and Codex** (OpenAI): independent read-only review of the plan, code and claims; caught the stale-token bug and a wrong replay date.
+- **Me:** I chose the problem and the place, and made the scope calls: software only, Telegram when Meta locked WhatsApp, rule v1 frozen before any evaluation. I set up the AWS account and IAM user and ran every deploy, set up the Telegram bot and the WhatsApp attempt, tested each flow on my own phone, ran the pilot, called the farmer and made the video.
+- **Claude** (Anthropic): research, the replay's ground truth, most of the code and tests, drafts of the docs, and the first cuts of the demo video.
+- **Amazon Polly** (AWS): the demo video's English narration (voice Kajal), the same voice as Pala's Hindi voice notes.
+- **ChatGPT and Codex** (OpenAI): independent read-only review of the plan, code and claims; caught the stale-token bug and a wrong replay date; help with the final video edit.
 
 ## Public APIs and data (credited)
 
