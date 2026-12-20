@@ -129,7 +129,7 @@ The same flow drawn for the video: [`docs/video/architecture.png`](docs/video/ar
 - **Webhook security.** Every WhatsApp POST is checked against Meta's `X-Hub-Signature-256` HMAC, and every Telegram POST against its secret-token header, both with constant-time compares.
 - **Privacy.** Phone numbers and chat ids live only in DynamoDB; they never reach logs or the public page. The page shows “Participant A” unless the person agreed to be named, and a village, never coordinates.
 - **Messaging behind an interface.** The workflow calls `sendButtons / sendText / sendTemplate / sendAudio`; the Meta adapter can be swapped for AWS End User Messaging Social.
-- **Deploys.** Anish deploys with `sam deploy` from his Mac, as an IAM user (root keys switched off). A GitHub Actions workflow can deploy through OIDC instead, with no stored keys and limited to `main` (`infra/github-deploy-role.yaml`); it stays off until the repository variable `AWS_DEPLOY_ROLE_ARN` is set, so its runs show as skipped.
+- **Deploys.** Anish deploys with `sam deploy` from his Mac, as an IAM user. A GitHub Actions workflow can deploy through OIDC instead, with no stored keys and limited to `main` (`infra/github-deploy-role.yaml`); it stays off until the repository variable `AWS_DEPLOY_ROLE_ARN` is set, so its runs show as skipped.
 
 ## Run it
 
@@ -167,7 +167,7 @@ What Pala keeps about farmers, where, and how they delete it: [PRIVACY.md](PRIVA
 A solo entry. Every AI tool used is listed, as the rules require.
 
 - **Anish Kumawat** chose the problem and the place, and made the scope calls: software only, Telegram when Meta locked WhatsApp, rule v1 frozen before any evaluation. He set up the AWS account and IAM user and ran every deploy, set up the Telegram bot and the WhatsApp attempt, tested each flow on his own phone, ran the pilot, called the farmer, and made and narrated the video.
-- **Claude** (Anthropic) researched the frost data and the replay's ground truth, wrote most of the code and tests, and drafted the docs.
+- **Claude** (Anthropic) researched the frost data and the replay's ground truth, wrote most of the code and tests, drafted the docs, and edited the demo video (cuts, captions and subtitles).
 - **ChatGPT and Codex** (OpenAI) reviewed the plan, code and claims independently, read-only. They caught two real bugs: leftover test runs whose old buttons could have answered a live question, and a replay started for the wrong date.
 
 ## Credits
