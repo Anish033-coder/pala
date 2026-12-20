@@ -176,13 +176,20 @@ export async function handleMessage(msg, deps) {
   }
 }
 
+const CLOSED = new Set(['TaskTimedOut', 'TaskDoesNotExist', 'InvalidToken']);
+
+/**
+ * Resume the workflow. The answer is already on the night record, and grading prefers the
+ * stored answer, so a failed callback loses no data; the SDK has already retried throttling.
+ * A closed task is expected (the workflow moved on); anything else is logged as an error.
+ */
 async function completeTask(deps, token, output) {
   try {
     await deps.sfn.sendTaskSuccess(token.taskToken, output);
     return true;
   } catch (err) {
-    // TaskTimedOut / TaskDoesNotExist: the workflow has moved on; the answer is still stored.
-    deps.logger.warn('task already closed', { error: err.name });
+    if (CLOSED.has(err.name)) deps.logger.warn('task already closed', { error: err.name });
+    else deps.logger.error('could not resume the workflow; the answer is stored on the night', { error: err.name });
     return false;
   }
 }

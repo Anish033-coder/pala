@@ -3,7 +3,7 @@
 // participant's consent, otherwise "Participant B".
 //
 // Three kinds of evidence, kept apart because they are worth different amounts:
-//   live     the late pilot: Pala's own runs, graded by the participant's 8 AM answer (DynamoDB)
+//   live     the late pilot: Pala's own runs, graded by the participant's answer to the 8 AM question (DynamoDB)
 //   reports  farmers asked by phone afterwards about mornings this week (S3 evidence/*.json)
 //   replay   last winter, day-ahead forecasts against reported lows (S3 replays/replay-b.json)
 
@@ -268,9 +268,9 @@ ${
     : '<tr><td colspan="7">No live nights yet.</td></tr>';
   return `<p class="count">${d.pilot.participants} participants, ${L.participantMornings} participant-nights, ${L.answered} answered, ${L.distinctMornings} distinct ${L.distinctMornings === 1 ? 'morning' : 'mornings'}.</p>
 <div class="wrap"><table><caption>Every live night, newest first</caption>
-<thead><tr><th scope="col">Night</th><th scope="col">Who</th><th scope="col">Pala v1</th><th scope="col">v0</th><th scope="col">2 m forecast low</th><th scope="col">8 AM answer</th><th scope="col">Result for v1</th></tr></thead>
+<thead><tr><th scope="col">Night</th><th scope="col">Who</th><th scope="col">Pala v1</th><th scope="col">v0</th><th scope="col">2 m forecast low</th><th scope="col">Morning answer</th><th scope="col">Result for v1</th></tr></thead>
 <tbody>${rows}</tbody></table></div>
-${scoreTable('Graded by the participants’ own 8 AM answers', L.scores)}`;
+${scoreTable('Graded by the participants’ own answers to the 8 AM question', L.scores)}`;
 }
 
 function reportsBlock(d) {
@@ -421,7 +421,7 @@ footer{margin-top:56px;padding-top:14px;border-top:1px solid var(--line);font-si
 <p class="tour-title" id="tour-title">Pala in 30 seconds</p>
 <ol>
 <li><a href="#tonight">Tonight</a>: the forecast at 2 m and Pala's estimate for the leaf, for each field.</li>
-<li><a href="#pilot">The late pilot</a>: each message Pala sent, and the 8 AM answer that graded it.</li>
+<li><a href="#pilot">The late pilot</a>: each message Pala sent, and the answer to the 8 AM question that graded it.</li>
 <li><a href="#phone">A farmer's reports</a>: this week's mornings, graded against predictions written before them.</li>
 <li><a href="#replay">Last winter, replayed</a>: Pala's two rules against the plain 2 m forecast, over 90 nights, every source linked.</li>
 <li><a href="#how">How it runs on AWS</a>: Scheduler, Step Functions, Lambda, DynamoDB, S3 and Polly, each with one job.</li>
@@ -436,7 +436,7 @@ ${tonightBlock(d)}
 
 <section id="pilot">
 <h2>The late pilot</h2>
-<p class="what">Pala's own runs, each graded by that participant's answer at 8 AM. The pilot started late, on the night of 19 Dec, on Telegram, with the developer and members of his family; sending on WhatsApp is blocked while Meta reviews the business account. This shows the system working end to end, not how accurate it is.</p>
+<p class="what">Pala's own runs, each graded by that participant's answer to the 8 AM question. The pilot started late, on the night of 19 Dec, on Telegram, with the developer and members of his family; sending on WhatsApp is blocked while Meta reviews the business account. This shows the system working end to end, not how accurate it is.</p>
 ${liveBlock(d)}
 </section>
 

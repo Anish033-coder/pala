@@ -65,6 +65,13 @@ export class FakeStore {
   }
   async putToken(farmerId, kind, t) {
     this.calls.push(['putToken', kind]);
+    const old = this.tokens.get(`${farmerId}|${kind}`);
+    const openLive = old && String(old.nightKey).startsWith('NIGHT#') && old.expiresAt * 1000 > t.nowMs;
+    if (!String(t.nightKey).startsWith('NIGHT#') && openLive) {
+      const e = new Error(`a live ${kind} question is open for this farmer`);
+      e.name = 'LiveQuestionPending';
+      throw e;
+    }
     this.tokens.set(`${farmerId}|${kind}`, { SK: `TOKEN#${kind}`, ...t, expiresAt: Math.floor(t.nowMs / 1000) + t.ttlSeconds });
   }
   async openQuestions(farmerId, nowMs) {

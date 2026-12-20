@@ -78,6 +78,25 @@ test('a morning answer completes the waiting workflow with SendTaskSuccess and i
   assert.match(deps.messenger.sent.at(-1).text, /धन्यवाद/);
 });
 
+test('if resuming the workflow fails, the answer is still stored and graded, and the failure is logged as an error', async () => {
+  const errors = [];
+  const deps = fakeDeps({ logger: { info() {}, warn() {}, debug() {}, error: (m, x) => errors.push([m, x]) } });
+  deps.sfn.sendTaskSuccess = async () => {
+    const e = new Error('Rate exceeded');
+    e.name = 'ThrottlingException';
+    throw e;
+  };
+  deps.store.addFarmer(FIELD);
+  await deps.store.putNight('fA', 'NIGHT#2026-12-17', { date: '2026-12-17', v1: { level: 'MEDIUM' }, v0: { level: 'LOW' }, baseline: { flagged: false } });
+  await deps.store.putToken('fA', 'MORNING', { taskToken: 'TOKEN-M', nightKey: 'NIGHT#2026-12-17', date: '2026-12-17', ttlSeconds: 3600, nowMs: deps.now() });
+  await post(deps, { type: 'interactive', interactive: { type: 'button_reply', button_reply: { id: 'morning:yes:2026-12-17', title: 'हाँ, दिखा' } } });
+  const night = await deps.store.getNight('fA', 'NIGHT#2026-12-17');
+  assert.equal(night.morning.answer, 'yes');
+  assert.equal(night.outcome, 'hit');
+  assert.equal(errors[0][1].error, 'ThrottlingException');
+  assert.match(deps.messenger.sent.at(-1).text, /धन्यवाद/);
+});
+
 test('a typed “नहीं” answers the open morning question', async () => {
   const deps = fakeDeps();
   deps.store.addFarmer(FIELD);
@@ -152,6 +171,32 @@ test('the alert parks the task token before it sends the message', async () => {
   assert.match(m.sent[0].body, /पाले का खतरा मध्यम है/);
   const q = await deps.store.openQuestions('fA', deps.now());
   assert.equal(q.tap.taskToken, 'TOKEN-T');
+});
+
+test('a replay started while a live question is open sends nothing and leaves the live token alone', async () => {
+  const deps = fakeDeps();
+  deps.store.addFarmer(FIELD);
+  await alertStep({ state: { ...STATE, level: 'MEDIUM', leaf: 0.5 }, taskToken: 'LIVE-T' }, deps);
+  const replay = { ...STATE, mode: 'replay', date: '2026-12-14', nightKey: 'RUN#replay#2026-12-14#123456', level: 'MEDIUM', leaf: 0.2 };
+  await alertStep({ state: replay, taskToken: 'REPLAY-T' }, deps);
+  assert.equal(deps.messenger.sent.length, 1); // only the live alert went out
+  assert.deepEqual(deps.sfn.successes.at(-1), { taskToken: 'REPLAY-T', output: { skipped: true, reason: 'live question open' } });
+  assert.equal((await deps.store.openQuestions('fA', deps.now())).tap.taskToken, 'LIVE-T');
+  // The other way round, the live night wins: it replaces a waiting replay's token.
+  const deps2 = fakeDeps();
+  deps2.store.addFarmer(FIELD);
+  await alertStep({ state: replay, taskToken: 'REPLAY-T' }, deps2);
+  await alertStep({ state: { ...STATE, level: 'MEDIUM', leaf: 0.5 }, taskToken: 'LIVE-T' }, deps2);
+  assert.equal((await deps2.store.openQuestions('fA', deps2.now())).tap.taskToken, 'LIVE-T');
+});
+
+test('a test run never takes over an open live morning question', async () => {
+  const deps = fakeDeps();
+  deps.store.addFarmer(FIELD);
+  await morningStep({ state: STATE, taskToken: 'LIVE-M' }, deps);
+  await morningStep({ state: { ...STATE, mode: 'test', nightKey: 'RUN#test#2026-12-17#123456' }, taskToken: 'TEST-M' }, deps);
+  assert.equal(deps.messenger.sent.length, 1);
+  assert.equal((await deps.store.openQuestions('fA', deps.now())).morning.taskToken, 'LIVE-M');
 });
 
 test('if WhatsApp refuses (window closed, no template), the alert is logged undelivered and the workflow moves on', async () => {

@@ -120,19 +120,30 @@ export async function statusStep(state, deps) {
   return state;
 }
 
+/** A test or replay run that meets an open live question sends nothing and ends its wait. */
+async function skipForLive(deps, taskToken, state, kind) {
+  deps.logger.warn('live question open: test or replay message not sent', { kind, mode: state.mode });
+  return deps.sfn.sendTaskSuccess(taskToken, { skipped: true, reason: 'live question open' });
+}
+
 // ---------- 5 PM on a MEDIUM/HIGH night: alert, then wait for the tap ----------
 
 export async function alertStep({ state, taskToken }, deps) {
   const farmer = await activeFarmer(deps, state.farmerId);
   if (!farmer) return deps.sfn.sendTaskSuccess(taskToken, { skipped: true });
   // Store the token before sending, so even an instant tap finds it.
-  await deps.store.putToken(farmer.id, 'TAP', {
-    taskToken,
-    nightKey: state.nightKey,
-    date: state.date,
-    ttlSeconds: TAP_WAIT_S + TOKEN_GRACE_S,
-    nowMs: deps.now(),
-  });
+  try {
+    await deps.store.putToken(farmer.id, 'TAP', {
+      taskToken,
+      nightKey: state.nightKey,
+      date: state.date,
+      ttlSeconds: TAP_WAIT_S + TOKEN_GRACE_S,
+      nowMs: deps.now(),
+    });
+  } catch (err) {
+    if (err.name !== 'LiveQuestionPending') throw err;
+    return skipForLive(deps, taskToken, state, 'TAP');
+  }
   const msg = alertMessage({ name: nameOf(farmer), village: farmer.village, level: state.level, leaf: state.leaf, date: state.date, mode: state.mode });
   const sent = await sendWithFallback(deps, farmer, msg, {
     name: 'pala_alert',
@@ -169,13 +180,18 @@ export async function afterTapStep(state, deps) {
 export async function morningStep({ state, taskToken }, deps) {
   const farmer = await activeFarmer(deps, state.farmerId);
   if (!farmer) return deps.sfn.sendTaskSuccess(taskToken, { skipped: true });
-  await deps.store.putToken(farmer.id, 'MORNING', {
-    taskToken,
-    nightKey: state.nightKey,
-    date: state.date,
-    ttlSeconds: MORNING_WAIT_S + TOKEN_GRACE_S,
-    nowMs: deps.now(),
-  });
+  try {
+    await deps.store.putToken(farmer.id, 'MORNING', {
+      taskToken,
+      nightKey: state.nightKey,
+      date: state.date,
+      ttlSeconds: MORNING_WAIT_S + TOKEN_GRACE_S,
+      nowMs: deps.now(),
+    });
+  } catch (err) {
+    if (err.name !== 'LiveQuestionPending') throw err;
+    return skipForLive(deps, taskToken, state, 'MORNING');
+  }
   const msg = morningMessage({ date: state.date, mode: state.mode });
   const sent = await sendWithFallback(deps, farmer, msg, { name: 'pala_morning', params: [] });
   await log(deps, farmer.id, state.nightKey, msg, sent);

@@ -9,9 +9,9 @@ Built for **Winter Hacks** (WeMakeDevs × AWS Builder Center), 17–20 Dec 2026.
 - **See it run:** the [public scoreboard](https://zadz2nn4jk.execute-api.ap-south-1.amazonaws.com/): tonight's risk, every live night, last winter's replay.
 - **The workflow:** [`statemachine/night.asl.json`](statemachine/night.asl.json), one Standard execution per farmer-night that pauses on a task token until the farmer taps.
 - **The rule:** [`src/lib/rule.mjs`](src/lib/rule.mjs), frozen as v1 on 16 Dec.
-- **No stale answers:** `takeTokenFor` in [`src/lib/store.mjs`](src/lib/store.mjs) and the answer guard in [`src/handlers/inbound.mjs`](src/handlers/inbound.mjs).
+- **No stale answers:** `takeTokenFor` and `putToken` in [`src/lib/store.mjs`](src/lib/store.mjs) and the answer guard in [`src/handlers/inbound.mjs`](src/handlers/inbound.mjs).
 - **The evidence:** [`data/replay-b/ground-truth.csv`](data/replay-b/ground-truth.csv), every reading with its source, graded by [`scripts/replay.mjs`](scripts/replay.mjs); this week's predictions and phone answers in [`data/evidence`](data/evidence).
-- **Tests:** `npm test` runs 91 tests with no AWS account; CI also runs cfn-lint and `sam build` on every push.
+- **Tests:** `npm test` runs 98 tests with no AWS account; CI also runs cfn-lint and `sam build` on every push.
 
 ## Why
 
@@ -28,7 +28,7 @@ The 199 District Agromet Units that turned forecasts into farm advice were disco
 
 Three kinds of evidence, kept apart because they are worth different amounts. Every number here is on the [scoreboard](https://zadz2nn4jk.execute-api.ap-south-1.amazonaws.com/) or in [`data/`](data).
 
-**The live pilot (asked before the morning).** One night so far, 19 to 20 Dec, with two participants on Telegram: the developer and one member of his family. Pala's prediction went out at 23:42 IST, about seven hours before the coldest hour instead of the planned thirteen, because the pilot started late. Pala told both Low risk, and at 8 AM both answered that they saw no frost: two right all-clears for every rule, on a single morning. This demonstrates the system end to end; it cannot measure accuracy. Pala runs again every evening and the scoreboard updates itself.
+**The live pilot (asked before the morning).** One night so far, 19 to 20 Dec, with two participants on Telegram: the developer and one member of his family. Pala's prediction went out at 23:42 IST, about seven hours before the coldest hour instead of the planned thirteen, because the pilot started late. Pala told both Low risk. It asked at 8 AM, and both answered around noon that they saw no frost: two right all-clears for every rule, on a single morning. This demonstrates the system end to end; it cannot measure accuracy. Pala runs again every evening and the scoreboard updates itself.
 
 **Farmers asked by phone (asked afterwards).** On 20 Dec a farmer near Fatehpur was asked about each morning from 17 to 20 Dec, without being told what Pala had predicted. He saw frost on all four: a little on the 17th and the 20th, a lot on the 18th, a moderate amount on the 19th. His answers are graded only against predictions written down before that morning: for 17 and 18 Dec, written on 16 Dec; for 20 Dec, Pala's live message the night before, for the developer's family field near Fatehpur. Nothing was written down for the 19th, so it is not graded.
 
@@ -38,7 +38,7 @@ Three kinds of evidence, kept apart because they are worth different amounts. Ev
 | Pala v0 (the first rule) | 0 | 3 |
 | The plain 2 m forecast, ≤ 2 °C | 0 | 3 |
 
-The station agrees about the 18th: Fatehpur read 1.5 °C ([PTI](https://theprint.in/india/western-disturbance-to-bring-cloudy-skies-in-rajasthan-this-weekend/3130334/)). It read 3.3 °C with fog on the 17th, which makes frost less likely; that catch rests on the farmer alone. The 20th is a disagreement we keep: the developer saw no frost in his own field that morning, and the farmer saw a little in his. Frost is patchy, which is why each participant answers for their own field. One farmer recalling four mornings, up to three days later, is weak evidence: it cannot set rates, and with no frost-free mornings in it, it says nothing about false alarms.
+For the 18th the station supports him: Fatehpur read 1.5 °C ([PTI](https://theprint.in/india/western-disturbance-to-bring-cloudy-skies-in-rajasthan-this-weekend/3130334/)), frost by our 2 °C line, though a thermometer at 2 m cannot confirm frost in a particular field. It read 3.3 °C with fog on the 17th, which makes frost less likely; that catch rests on the farmer alone. The 20th is a disagreement we keep: the developer saw no frost in his own field that morning, and the farmer saw a little in his. Frost is patchy, which is why each participant answers for their own field. One farmer recalling four mornings, up to three days later, is weak evidence: it cannot set rates, and with no frost-free mornings in it, it says nothing about false alarms.
 
 **Last winter, replayed.** 90 nights (2 Dec 2025 to 1 Mar 2026) of day-ahead forecasts for the Fatehpur cell, graded against the 15 mornings with a sourced reading at Fatehpur. Frost means a reading of 2 °C or less; no frost means 4 °C or more.
 
@@ -116,7 +116,7 @@ The same flow drawn for the video: [`docs/video/architecture.png`](docs/video/ar
 
 - **No double alerts.** Executions are named `<farmerId>-<date>`; Step Functions refuses a second start with the same name, so a retried trigger cannot message a farmer twice.
 - **No lost taps.** The task token is stored before the alert is sent. Webhooks can arrive twice, so each message id is claimed with a conditional put and duplicates are dropped. A reply that arrives after the wait has timed out is still stored and graded, once, and only on a night that actually sent that question.
-- **No stale answers.** A button on an old message can never close a newer question: an answer is taken only for the same night, and for a pressed button only if the question was asked no later than that message was sent. The token is removed with a conditional delete, so two taps cannot both win.
+- **No stale answers.** A button on an old message can never close a newer question: an answer is taken only for the same night, and for a pressed button only if the question was asked no later than that message was sent. The token is removed with a conditional delete, so two taps cannot both win. A test or replay run never takes over an open live question: its token write is conditional, and if a live question is open it sends nothing.
 - **Proof of no hindsight.** The raw forecast is written to a versioned S3 bucket before the rule runs.
 - **Webhook security.** Every WhatsApp POST is checked against Meta's `X-Hub-Signature-256` HMAC, and every Telegram POST against its secret-token header, both with constant-time compares.
 - **Privacy.** Phone numbers and chat ids live only in DynamoDB; they never reach logs or the public page. The page shows “Participant A” unless the person agreed to be named, and a village, never coordinates.
@@ -137,10 +137,10 @@ You need an AWS account (we use Mumbai, `ap-south-1`), Node.js 22, the AWS SAM C
    aws lambda invoke --function-name <StartNightFunctionName> --cli-binary-format raw-in-base64-out \
      --payload '{"mode":"test","minutesToMorning":3}' /dev/stdout
    ```
-   A past night from the archive, labelled REPLAY on every message: `--payload '{"mode":"replay","replayDate":"2023-01-14"}'`.
+   A past night from Open-Meteo's historical-forecast archive, labelled REPLAY on every message: `--payload '{"mode":"replay","replayDate":"2023-01-14"}'`. The archive is not the forecast that was available at 5 PM that day, so a replay shows the workflow, not what Pala would have said then.
 6. **Open the scoreboard** at the stack's `ScoreboardUrl` output. To show last winter's replay, this week's predictions and the phone reports on it: `node scripts/replay.mjs`, then `node scripts/publish-evidence.mjs --bucket <BucketName>`.
 
-`npm test` runs the 91 tests with no AWS account needed.
+`npm test` runs the 98 tests with no AWS account needed.
 
 ## Limits
 

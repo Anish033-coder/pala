@@ -23,12 +23,22 @@ import {
 } from '@aws-sdk/lib-dynamodb';
 
 const LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const BATCH_TRIES = 8;
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Thrown when a test or replay run would take over the slot of an open live question. */
+export function liveQuestionPending(kind) {
+  const e = new Error(`a live ${kind} question is open for this farmer`);
+  e.name = 'LiveQuestionPending';
+  return e;
+}
 const DAY_S = 24 * 3600;
 
 export class Store {
-  constructor({ ddb, table }) {
+  constructor({ ddb, table, pause: wait = pause }) {
     this.ddb = ddb;
     this.table = table;
+    this.pause = wait;
   }
 
   // ---------- farmers ----------
@@ -108,11 +118,15 @@ export class Store {
     } while (ExclusiveStartKey);
     if (farmer.phone) keys.push({ PK: `PHONE#${farmer.phone}`, SK: 'FARMER' });
     for (let i = 0; i < keys.length; i += 25) {
-      await this.ddb.send(
-        new BatchWriteCommand({
-          RequestItems: { [this.table]: keys.slice(i, i + 25).map((Key) => ({ DeleteRequest: { Key } })) },
-        }),
-      );
+      // DynamoDB may hand back part of a batch as UnprocessedItems (throttling); retry those
+      // with backoff, and fail loudly rather than report a deletion that did not happen.
+      let pending = keys.slice(i, i + 25).map((Key) => ({ DeleteRequest: { Key } }));
+      for (let attempt = 1; pending.length; attempt++) {
+        const r = await this.ddb.send(new BatchWriteCommand({ RequestItems: { [this.table]: pending } }));
+        pending = r.UnprocessedItems?.[this.table] ?? [];
+        if (pending.length && attempt >= BATCH_TRIES) throw new Error(`could not delete ${pending.length} of this farmer's items after ${BATCH_TRIES} tries`);
+        if (pending.length) await this.pause(25 * 2 ** attempt);
+      }
     }
     return keys.length;
   }
@@ -165,21 +179,38 @@ export class Store {
 
   // ---------- task tokens ----------
 
+  /**
+   * Park the task token a farmer's reply will complete; there is one slot per farmer and kind.
+   * A live night always takes the slot. A test or replay run never replaces an open live
+   * question: it throws LiveQuestionPending, and the caller sends nothing.
+   */
   async putToken(farmerId, kind, { taskToken, nightKey, date, ttlSeconds, nowMs }) {
-    await this.ddb.send(
-      new PutCommand({
-        TableName: this.table,
-        Item: {
-          PK: `FARMER#${farmerId}`,
-          SK: `TOKEN#${kind}`,
-          taskToken,
-          nightKey,
-          date,
-          createdAt: new Date(nowMs).toISOString(),
-          expiresAt: Math.floor(nowMs / 1000) + ttlSeconds,
-        },
-      }),
-    );
+    const live = String(nightKey).startsWith('NIGHT#');
+    try {
+      await this.ddb.send(
+        new PutCommand({
+          TableName: this.table,
+          Item: {
+            PK: `FARMER#${farmerId}`,
+            SK: `TOKEN#${kind}`,
+            taskToken,
+            nightKey,
+            date,
+            createdAt: new Date(nowMs).toISOString(),
+            expiresAt: Math.floor(nowMs / 1000) + ttlSeconds,
+          },
+          ...(live
+            ? {}
+            : {
+                ConditionExpression: 'attribute_not_exists(taskToken) OR NOT begins_with(nightKey, :night) OR expiresAt < :now',
+                ExpressionAttributeValues: { ':night': 'NIGHT#', ':now': Math.floor(nowMs / 1000) },
+              }),
+        }),
+      );
+    } catch (err) {
+      if (err.name === 'ConditionalCheckFailedException') throw liveQuestionPending(kind);
+      throw err;
+    }
   }
 
   /** Which questions are waiting for this farmer's reply. Expired tokens count as closed. */
